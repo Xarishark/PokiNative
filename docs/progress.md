@@ -1,5 +1,14 @@
 # Progress
 
+## Keeping the F1 footer visible and showing real build versions (2026-11-28)
+
+- Rechecked the latest issue [#64](https://github.com/privacymatters42069-del/PokiNative/issues/64) screenshot: the full tabbed menu is present, but the bottom action buttons are clipped. The page-height reservation in [runtime/ui/menu.cpp](../runtime/ui/menu.cpp) now includes the tab-navigation hint line, so the settings rows scroll within the remaining height instead of pushing the footer below the window.
+- Replaced the menu's display of the internal `rt_game_version` selector with a separate generated `rt_game_version_text` value (`4.0.0`). The internal selector remains `0`, which is required to avoid enabling legacy TotK version-specific runtime constants. [runtime/host.h](../runtime/host.h) declares the display string, and [tools/build_game.py](../tools/build_game.py) generates it.
+- The game build version label previously showed `unknown` because this source tree has no root `VERSION` file. [tools/build_game.py](../tools/build_game.py) now prefers that file when present, then reads `<Version>` from the Windows launcher project, and labels an unversioned source tree `development`. Added [tests/test_build_game_metadata.py](../tests/test_build_game_metadata.py) for the version precedence, development fallback, and generated display metadata.
+- Changed files: [runtime/ui/menu.cpp](../runtime/ui/menu.cpp), [runtime/host.h](../runtime/host.h), [runtime/ui_text.h](../runtime/ui_text.h), [tools/build_game.py](../tools/build_game.py), and [tests/test_build_game_metadata.py](../tests/test_build_game_metadata.py).
+- Verification: all three focused metadata tests passed; Python syntax checks passed; `clang -std=gnu11 -fsyntax-only -Iruntime runtime/ui_text.c` passed; `python3 tools/check_content.py` and `git diff --check` passed. No native game build or in-game UI test was run, so the footer still needs confirmation at 1280×720 and on a high-DPI display.
+- Next: push the change, run **Actions > Test build**, rebuild locally, and confirm the F1 header shows the launcher project version and game `4.0.0`, while the Continue/Quit buttons are fully visible and settings rows remain scrollable.
+
 ## Rebuilding the Windows game for Test build source revisions (2026-11-28)
 
 - Issue [#64](https://github.com/privacymatters42069-del/PokiNative/issues/64) includes a screenshot of the old purple Controls-only menu. The current tabbed F1 code was already in the branch, but the Windows launcher's automatic rebuild check compared only the numeric launcher version. A Test build with a blank version override keeps that number unchanged, so an existing game build could be left running its older menu.
