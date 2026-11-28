@@ -19,5 +19,6 @@ jobs:
     with:
       launcher_version: ${{ inputs.launcher_version }}
       launcher_build_label: TEST
+      launcher_build_revision: ${{ github.sha }}
     permissions:
       contents: read

@@ -246,9 +246,9 @@ partial class MainForm : Form
             bool builtNow = targetBox.Text != "" && File.Exists(Builder.Exe(targetBox.Text));
             Show(pages.ContainsKey(startTab) && startTab != "Setup" ? startTab : builtNow ? "Home" : "Setup");
             // After an update, through the Update tab (--updated) or a launcher replaced by hand: the game's files and
-            // build follow this launcher's version (only what changed is rebuilt).
+            // build follow this launcher's source revision (only what changed is rebuilt).
             string builtWith = builtNow ? Builder.BuiltWith(targetBox.Text) : "";
-            if (builtNow && !Program.DesignCheck && !Builder.IsSourceRoot(Builder.Root(targetBox.Text)) && (this.updated || builtWith != Program.Version))
+            if (builtNow && !Program.DesignCheck && !Builder.IsSourceRoot(Builder.Root(targetBox.Text)) && (this.updated || builtWith != Program.BuildRevision))
             {
                 status.Text = $"Updated to version {Program.DisplayVersion}. Rebuilding what changed …";
                 await Build(repair: false);

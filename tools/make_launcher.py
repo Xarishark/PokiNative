@@ -71,6 +71,8 @@ def main():
     command = ['dotnet', 'publish', str(ROOT / 'launcher' / 'KarPurLauncher.csproj'), '-c', 'Release']
     if os.environ.get('LAUNCHER_BUILD_LABEL'):
         command.append(f'-p:LauncherBuildLabel={os.environ["LAUNCHER_BUILD_LABEL"]}')
+    if os.environ.get('LAUNCHER_BUILD_REVISION'):
+        command.append(f'-p:LauncherBuildRevision={os.environ["LAUNCHER_BUILD_REVISION"]}')
     if args.out:
         command.extend(['--artifacts-path', str(build_dir / 'artifacts')])
     command.extend([f'-p:PayloadZip={payload}', f'-p:OutputPath={build_dir / "launcher-build"}',

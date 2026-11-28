@@ -15,6 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="KarPurBuildLabel" Value="$(LauncherBuildLabel)" Condition="'$(LauncherBuildLabel)' != ''" />
+    <AssemblyMetadata Include="KarPurSourceRevision" Value="$(LauncherBuildRevision)" Condition="'$(LauncherBuildRevision)' != ''" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
     <AvaloniaResource Include="../launcher/assets/banner-*.jpg" Link="Assets/%(Filename)%(Extension)" />

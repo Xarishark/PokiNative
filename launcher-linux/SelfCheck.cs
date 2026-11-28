@@ -70,6 +70,11 @@ static class SelfCheck
             Check(Program.Version == typeof(Program).Assembly.GetName().Version?.ToString() &&
                 Program.BuildRevision == Program.Version,
                 "Linux launcher version follows the project assembly version");
+            string? sourceRevision = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(attribute => attribute.Key == "KarPurSourceRevision")?.Value;
+            Check(Program.GameBuildRevision == (string.IsNullOrWhiteSpace(sourceRevision)
+                    ? Program.Version : $"{Program.Version}+{sourceRevision}"),
+                "Linux game build revision tracks the Test build source commit");
             string? buildLabel = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .FirstOrDefault(attribute => attribute.Key == "KarPurBuildLabel")?.Value;
             Check(Program.DisplayVersion == (string.IsNullOrWhiteSpace(buildLabel)
@@ -89,6 +94,10 @@ static class SelfCheck
                 LinuxGamepad.Directions(16000, 0) == 0,
                 "left-stick navigation uses a dead zone");
             Check(Install.Game(root).EndsWith(Path.Combine("build", "game", "karpur")), "native executable path");
+            Check(Install.BuiltWith(root) == "", "missing game source revision is detected");
+            Directory.CreateDirectory(Path.GetDirectoryName(Install.BuildRevisionFile(root))!);
+            File.WriteAllText(Install.BuildRevisionFile(root), Program.GameBuildRevision);
+            Check(Install.BuiltWith(root) == Program.GameBuildRevision, "game source revision marker is read");
             Check(Install.StartInfo(root).WorkingDirectory == root && Install.StartInfo(root).FileName == Install.Game(root), "native launch path and working directory");
             var start = Install.StartInfo(root);
             Check(start.ArgumentList.SequenceEqual(new[] { "--exefs", Path.Combine(root, "game", "extracted", "update", "exefs"),

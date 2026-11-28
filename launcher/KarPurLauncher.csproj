@@ -30,6 +30,7 @@
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="KarPurBuildLabel" Value="$(LauncherBuildLabel)" Condition="'$(LauncherBuildLabel)' != ''" />
+    <AssemblyMetadata Include="KarPurSourceRevision" Value="$(LauncherBuildRevision)" Condition="'$(LauncherBuildRevision)' != ''" />
     <EmbeddedResource Include="pins.json" LogicalName="pins.json" />
     <!-- Edition artwork supplied by the maintainer for the launcher. -->
     <EmbeddedResource Include="assets/banner-violet.jpg" LogicalName="banner-violet.jpg" />

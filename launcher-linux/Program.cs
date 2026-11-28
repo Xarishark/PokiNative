@@ -9,18 +9,17 @@ namespace KarPurLinux;
 
 static class Program
 {
+    static readonly Assembly LauncherAssembly = typeof(Program).Assembly;
     static readonly System.Version AssemblyVersion =
-        typeof(Program).Assembly.GetName().Version ?? new System.Version(0, 1, 0, 0);
+        LauncherAssembly.GetName().Version ?? new System.Version(0, 1, 0, 0);
+    static string? Metadata(string key) => LauncherAssembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .FirstOrDefault(attribute => attribute.Key == key)?.Value;
+    static readonly string? BuildLabel = Metadata("KarPurBuildLabel");
+    static readonly string? SourceRevision = Metadata("KarPurSourceRevision");
     public static string Version => AssemblyVersion.ToString();
-    public static string DisplayVersion
-    {
-        get
-        {
-            string? label = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-                .FirstOrDefault(attribute => attribute.Key == "KarPurBuildLabel")?.Value;
-            return string.IsNullOrWhiteSpace(label) ? Version : $"{Version} ({label})";
-        }
-    }
+    public static string DisplayVersion => string.IsNullOrWhiteSpace(BuildLabel) ? Version : $"{Version} ({BuildLabel})";
+    public static string GameBuildRevision =>
+        string.IsNullOrWhiteSpace(SourceRevision) ? Version : $"{Version}+{SourceRevision}";
     public static string BuildRevision => Version;
     [STAThread]
     public static int Main(string[] args)

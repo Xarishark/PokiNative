@@ -217,6 +217,8 @@ def main():
                     '-c', 'Release', '--self-contained', 'true']
     if os.environ.get('LAUNCHER_BUILD_LABEL'):
         publish_args.append(f'-p:LauncherBuildLabel={os.environ["LAUNCHER_BUILD_LABEL"]}')
+    if os.environ.get('LAUNCHER_BUILD_REVISION'):
+        publish_args.append(f'-p:LauncherBuildRevision={os.environ["LAUNCHER_BUILD_REVISION"]}')
     if a.out:
         publish_args += ['--artifacts-path', DIST / '.build' / 'dotnet']
     publish_args += ['-o', publish]

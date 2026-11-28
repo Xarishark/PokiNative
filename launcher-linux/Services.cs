@@ -98,6 +98,13 @@ static class Install
     };
 
     public static string Game(string root) => Path.Combine(root, "build", "game", "karpur");
+    public static string BuildRevisionFile(string root) => Path.Combine(root, "build", "launcher_version.txt");
+    public static string BuiltWith(string root)
+    {
+        string marker = BuildRevisionFile(root);
+        return File.Exists(marker) ? File.ReadAllText(marker).Trim() : "";
+    }
+
     public static string Profile(string root) => Path.Combine(root, "build", "profile");
     public static string Python(string root) => Path.Combine(root, "toolchain", "python", "bin", "python3");
     public static bool GameRunning => Process.GetProcessesByName("karpur").Any();
@@ -306,6 +313,7 @@ static class Install
         }
         await Run(python, arguments, root, Report, cancel);
         if (!File.Exists(Game(root))) throw new IOException("The build did not create a game executable.");
+        File.WriteAllText(BuildRevisionFile(root), Program.GameBuildRevision);
         File.WriteAllText(Path.Combine(root, ".karpur-linux-version"), Program.Version);
         MarkPrepared(root);
         progress?.Invoke(1, "PokiNative is ready");

@@ -151,6 +151,25 @@ sealed class MainWindow : Window
             }
             catch (Exception e) { Report("Could not create the launcher shortcut: " + e.Message); }
         };
+        if (!smoke) Opened += async (_, _) =>
+        {
+            if (!File.Exists(Install.Game(state.Target)) ||
+                Install.BuiltWith(state.Target) == Program.GameBuildRevision) return;
+            if (!File.Exists(state.Base) || !File.Exists(state.Update) || !File.Exists(state.Keys) ||
+                (Path.GetExtension(state.Base).Equals(".nsp", StringComparison.OrdinalIgnoreCase) &&
+                 !Directory.Exists(state.Firmware)))
+            {
+                Setup();
+                Report("This launcher has updated game files. Select your game files in Setup and choose Install / update / repair.");
+                return;
+            }
+            try
+            {
+                Report("Updated game files detected. Rebuilding the local game …");
+                await Build(fromSavedState: true);
+            }
+            catch (Exception e) { Report("Could not rebuild the game for this launcher revision: " + e.Message); }
+        };
         if (smoke) Opened += async (_, _) =>
         {
             foreach (var (name, show) in new (string, Action)[] { ("home", Home), ("setup", Setup),
@@ -566,16 +585,21 @@ sealed class MainWindow : Window
                 Text("The AppImage includes the compiler, Python, and required development files. Select your own game files and allow at least 30 GB of free disk space. The first build can take a while.", 14, "#C1B7D1"))),
             Action("Install / update / repair", Build, true));
     }
-    async Task Build()
+    Task Build() => Build(fromSavedState: false);
+
+    async Task Build(bool fromSavedState)
     {
         if (busy) return;
         buildComplete = false;
-        state.Target = inputs["target"].Text?.Trim() ?? "";
-        state.Base = inputs["base"].Text?.Trim() ?? "";
-        state.Update = inputs["update"].Text?.Trim() ?? "";
-        state.Keys = inputs["keys"].Text?.Trim() ?? "";
-        state.Firmware = inputs["firmware"].Text?.Trim() ?? "";
-        state.Dlc = inputs["dlc"].Text?.Trim() ?? "";
+        if (!fromSavedState)
+        {
+            state.Target = inputs["target"].Text?.Trim() ?? "";
+            state.Base = inputs["base"].Text?.Trim() ?? "";
+            state.Update = inputs["update"].Text?.Trim() ?? "";
+            state.Keys = inputs["keys"].Text?.Trim() ?? "";
+            state.Firmware = inputs["firmware"].Text?.Trim() ?? "";
+            state.Dlc = inputs["dlc"].Text?.Trim() ?? "";
+        }
         if (!File.Exists(state.Base) || !File.Exists(state.Update) || !File.Exists(state.Keys))
             throw new IOException("Select existing files for the base game, update, and prod.keys.");
         if (Path.GetExtension(state.Base).Equals(".nsp", StringComparison.OrdinalIgnoreCase) &&

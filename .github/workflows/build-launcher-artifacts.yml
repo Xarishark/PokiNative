@@ -11,6 +11,10 @@ on:
         required: false
         type: string
         default: ""
+      launcher_build_revision:
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -82,6 +86,7 @@ jobs:
       - name: Build Windows launcher
         env:
           LAUNCHER_BUILD_LABEL: ${{ inputs.launcher_build_label }}
+          LAUNCHER_BUILD_REVISION: ${{ inputs.launcher_build_revision }}
         run: python tools/make_launcher.py
       - name: Upload Windows release files
         uses: actions/upload-artifact@v7
@@ -127,6 +132,7 @@ jobs:
       - name: Build Linux AppImage
         env:
           LAUNCHER_BUILD_LABEL: ${{ inputs.launcher_build_label }}
+          LAUNCHER_BUILD_REVISION: ${{ inputs.launcher_build_revision }}
         run: python tools/make_appimage.py
       - name: Upload Linux release files
         uses: actions/upload-artifact@v7
