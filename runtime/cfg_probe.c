@@ -58,7 +58,11 @@ int probe_cfg(void) {
     plat_file_delete(path);
     CHECK(cfg_load(path) == 0, "missing file is not an error");
     CHECK(cfg_get("TOTK_FPS60") == NULL, "missing file leaves no keys");
-    CHECK(!cfg_bool("TOTK_DYN_DELTA"), "dynamic-state delta defaults off");
+    CHECK(cfg_bool("TOTK_DYN_DELTA"), "dynamic-state delta defaults on");
+    plat_setenv("TOTK_DYN_DELTA", "0");
+    CHECK(!cfg_bool("TOTK_DYN_DELTA"), "dynamic-state delta can be disabled");
+    plat_setenv("TOTK_DYN_DELTA", NULL);
+    CHECK(cfg_bool("TOTK_DYN_DELTA"), "dynamic-state delta default returns when override is removed");
 
     // cfg_set / cfg_save: only changed lines move, comments stay, a missing key goes under its section
     static const char before[] =

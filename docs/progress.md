@@ -1,5 +1,12 @@
 # Progress
 
+## Enabling Vulkan dynamic-state delta by default (2026-11-28)
+
+- The Steam Deck captures in [#65](https://github.com/privacymatters42069-del/PokiNative/issues/65) show heavy CPU replay work, and the previous run-ahead / early-submission changes already address frame overlap. This small follow-up enables the existing `TOTK_DYN_DELTA` path by default: it records only graphics pipeline state that changed since the preceding draw, avoiding repeated Vulkan state commands. The F1 toggle remains live and can disable the optimization if a driver renders incorrectly.
+- Changed [runtime/cfg.c](../runtime/cfg.c) to default `DYN_DELTA` to `1`; updated [runtime/cfg_probe.c](../runtime/cfg_probe.c) to assert the default, explicit environment disable, and restoration after the override is removed.
+- Verification: Apple Clang syntax checks for both changed C files, `python3 tools/check_content.py`, and `git diff --check` passed. The runtime config probe was updated but not run as a built executable; no Deck benchmark or visual test was possible here.
+- This is a targeted CPU-side optimization, not a measured FPS claim. Next: run a same-scene 60-second A/B on Steam Deck LCD at 720p render / 1080p output and stock settings; record average and 1% low frame time, replay time, GPU time, and waits. Check for rendering differences; use the live F1 toggle to revert on affected drivers. Require the LCD baseline to pass before treating this default as verified, then repeat on OLED.
+
 ## Starting the Apple Silicon macOS prototype (2026-11-28)
 
 - Used the [MacNativeGames Pokémon Violet README](https://github.com/ly05010419/MacNativeGames/blob/main/games/pokesv/README.md) as a reference. It reports a native M3 Pro/macOS 27 port using a custom Metal 4 runtime; this project uses Vulkan, so that README is a workflow and compatibility reference, not a drop-in game backend. No game files or third-party game bytes were used.
