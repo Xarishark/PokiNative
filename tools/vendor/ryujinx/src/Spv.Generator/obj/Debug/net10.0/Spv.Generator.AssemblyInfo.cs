@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Spv.Generator")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3866c45842d3e9d73fc1a3b3b3acae653cb5105a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6edcd17f2d60c682aa01dfb494b5312bf44d43fb")]
 [assembly: System.Reflection.AssemblyProductAttribute("Spv.Generator")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Spv.Generator")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

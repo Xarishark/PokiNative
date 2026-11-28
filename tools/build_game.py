@@ -821,10 +821,15 @@ def main():
                      + ' (docs/building.md)')
     if not args.sysroot:   # a build for this PC: the CPU level it has (a release for others keeps x86-64-v3)
         level = march(CLANG)
-        for flags in (GEN_FLAGS, RT_FLAGS):
-            flags[:] = [f'-mcpu={level.replace("-", "_")}' if os.environ.get('KARPUR_PORTABLE_ZIG') == '1' and f.startswith('-march=')
-                        else f'-march={level}' if f.startswith('-march=') else f for f in flags]
-        if level != 'x86-64-v3':
+        if level is None:
+            for flags in (GEN_FLAGS, RT_FLAGS):
+                flags[:] = [f for f in flags if not f.startswith('-march=')]
+            print('cpu: building for the ARM64 baseline', flush=True)
+        else:
+            for flags in (GEN_FLAGS, RT_FLAGS):
+                flags[:] = [f'-mcpu={level.replace("-", "_")}' if os.environ.get('KARPUR_PORTABLE_ZIG') == '1' and f.startswith('-march=')
+                            else f'-march={level}' if f.startswith('-march=') else f for f in flags]
+        if level is not None and level != 'x86-64-v3':
             print(f'cpu: building for {level} (this CPU lacks AVX2, FMA or BMI2)', flush=True)
     if not (gen / 'layout.json').is_file():
         sys.exit(f'{gen / "layout.json"} not found: run the generator first')
