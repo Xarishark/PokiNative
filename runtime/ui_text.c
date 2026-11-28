@@ -167,6 +167,9 @@ static const char *const text_en[UI_TEXT_COUNT] = {
         "core until it asks for one. The launcher's aggressive stutter-reduction option; restart required.",
     [UI_MENU_SUBMIT_DEFER] = "Defer GPU submissions", [UI_MENU_SUBMIT_DEFER_DESC] = "Combines nearby GPU work to "
         "reduce submission overhead. Disable if it causes compatibility or pacing problems; restart required.",
+    [UI_MENU_RUN_AHEAD] = "CPU/GPU run-ahead", [UI_MENU_RUN_AHEAD_DESC] = "Allows this many game submissions to "
+        "remain unfinished at the per-frame sync, overlapping CPU work with the GPU. May increase input latency; "
+        "restart required. 0 disables it.",
     [UI_MENU_HOT_MEMORY] = "Keep GPU memory hot", [UI_MENU_HOT_MEMORY_DESC] = "Prevents the runtime from cooling "
         "recently written memory. May reduce stutter but can increase video-memory use; restart required.",
     [UI_MENU_HOT_MEMORY_COOL] = "Cool after 300 submissions", [UI_MENU_HOT_MEMORY_KEEP] = "Never cool",
@@ -510,6 +513,9 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
         "виртуальное ядро, пока тот его не запросит. Агрессивный режим снижения подёргиваний в лаунчере; нужен перезапуск.",
     [UI_MENU_SUBMIT_DEFER] = "Откладывать отправку GPU", [UI_MENU_SUBMIT_DEFER_DESC] = "Объединяет близкие команды GPU, "
         "снижая накладные расходы. Выключите при проблемах совместимости или плавности; нужен перезапуск.",
+    [UI_MENU_RUN_AHEAD] = "Опережение CPU/GPU", [UI_MENU_RUN_AHEAD_DESC] = "Позволяет этому числу отправок игры "
+        "оставаться незавершёнными при ожидании кадра, чтобы работа CPU шла параллельно с GPU. Может увеличить "
+        "задержку ввода; нужен перезапуск. 0 — выключено.",
     [UI_MENU_HOT_MEMORY] = "Сохранять память GPU активной", [UI_MENU_HOT_MEMORY_DESC] = "Не охлаждает недавно "
         "записанную память. Может уменьшить подёргивания, но увеличить использование видеопамяти; нужен перезапуск.",
     [UI_MENU_HOT_MEMORY_COOL] = "Охлаждать через 300 отправок", [UI_MENU_HOT_MEMORY_KEEP] = "Не охлаждать",

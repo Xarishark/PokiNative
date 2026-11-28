@@ -1362,7 +1362,8 @@ static void maybe_split(VkExec *ex) {
     if (split_n < 0) {
         // A partial submit takes an early snapshot of shadow-backed vertex and instance buffers. Live host imports
         // can see the game's later writes, but the snapshot misses them, which can flicker during foliage streaming.
-        split_n = vk_mem_shadow_active() && !cfg_is_set("TOTK_SPLIT_DRAWS") ? 0 : cfg_int("TOTK_SPLIT_DRAWS");
+        // Late/racing hot-chunk tracking now handles that case, so honor the configured 64-draw default.
+        split_n = cfg_int("TOTK_SPLIT_DRAWS");
         if (split_n < 0) split_n = 0;
         int us = cfg_int("TOTK_SPLIT_US");
         split_ns = us > 0 ? (uint64_t)us * 1000 : 0;

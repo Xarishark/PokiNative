@@ -155,6 +155,9 @@ int probe_cfg(void) {
     m = cfg_meta("SUBMIT_DEFER");
     CHECK(m && EQ(m->def, "1") && EQ(m->values, "0|1") && !m->live,
           "meta: submit_defer is on by default and needs a restart");
+    m = cfg_meta("RUN_AHEAD");
+    CHECK(m && EQ(m->def, "2") && EQ(m->values, "0..3") && !m->live,
+          "meta: run_ahead defaults to two submissions and needs a restart");
     m = cfg_meta("HOT_COOL");
     CHECK(m && EQ(m->def, "300") && EQ(m->values, "0|300") && !m->live,
           "meta: hot_cool defaults to 300 and needs a restart");

@@ -46,7 +46,7 @@ static const char *const known[] = {
     "PASS_TIME", "COMPUTE_VRAM", "HOT_PASS", "XFB_MIRROR", "SKIP_MODE", "VB_VRAM", "PCIE_RANK", "VS_VRAM", "PRESENT_INTERVAL", "PREWARM_XLATE", "PROBE_MOVIE", "PROBE_MOVIE_SHOT", "PROFILE", "PROFILE_CHAINS", "PROFILE_DIR", "PROFILE_FRAMES",
     "PROFILE_MAIN", "PROFILE_RENDER", "PUSH_SKIP", "PUSH_STAGE", "RACE_SUBS", "RDOC", "RDOC_DIR", "RDOC_DLL", "UI_PATCH", "READBACK_GUARD", "READBACK_LOG", "READBACK_WATCH", "READ_MARK", "REALTIME", "REC_END", "REEXEC",
     "RENDER_SCALE", "REPLAY_ASYNC",
-    "REPLAY_CHECK", "RESOLVE_CHECK", "ROMFS", "ROMFS_INDEX", "ROMFS_MMAP", "ROMFS_MODS", "ROMFS_PATCHES",
+    "REPLAY_CHECK", "RESOLVE_CHECK", "ROMFS", "ROMFS_INDEX", "ROMFS_MMAP", "ROMFS_MODS", "ROMFS_PATCHES", "RUN_AHEAD",
     "ROMFS_PROOF_DIR", "ROMFS_VERIFY", "RUMBLE", "RUMBLE_CURVE", "RUMBLE_STRENGTH", "RUMBLE_TRIGGERS", "SAVE_SLOTS", "SAVE_SLOT", "SCRIPT_STEP", "SHADER_CACHE",
     "SHADER_MEMO", "SHARED_FONTS", "SKIP_FS", "SHARPNESS", "SHOTS", "SHOTS_DIR", "SHOTS_FULL", "SPAWN_COUNT", "SPAWN_DIST", "SPEED_PROBE", "SPIN", "SPIN_HANDOFF_US", "SPLIT_DRAWS", "SPLIT_US", "STEP_TEN", "STICK_DEADZONE", "SUBMIT_DEFER", "DEFER_HOT", "DEFER_PRESENT", "SUBMIT_DEFER_US", "SUBMIT_SYNC", "SWKBD_ANSWER",
     "SWKBD_TEST", "TEST_PAD", "TEST_PREPARE_SHADERS", "TEX_ALIAS", "TEX_MEMO", "TEX_RECLAIM", "TEX_VRAM_PRESSURE", "TIMER_1MS", "TRACE", "UBO_SNAPSHOT", "UPSCALER", "VALUE_SCAN", "VK_DYN_A2C", "VK_DYN_VERTEX", "VK_NO_FLOAT64",
@@ -78,7 +78,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"BIND_RSTICK_UP", "input"}, {"BIND_RSTICK_RIGHT", "input"}, {"BIND_RSTICK_DOWN", "input"},
     {"READBACK_GUARD", "performance"}, {"ACQUIRE_AHEAD", "performance"}, {"CORE_LAZY", "performance"},
     {"ASYNC_PREEMPT", "performance"}, {"REPLAY_ASYNC", "performance"}, {"DYN_DELTA", "performance"}, {"FREE_CORES", "performance"},
-    {"TIMER_1MS", "performance"}, {"PIPE_WAIT", "performance"}, {"PIPE_SKIP", "performance"},
+    {"RUN_AHEAD", "performance"}, {"TIMER_1MS", "performance"}, {"PIPE_WAIT", "performance"}, {"PIPE_SKIP", "performance"},
     {"LIB_PREBUILD", "performance"}, {"LIB_PREBUILD_THREADS", "performance"}, {"PIPE_PREBUILD", "performance"},
     {"PREWARM_XLATE", "performance"}, {"GPL", "performance"}, {"ASTC", "performance"}, {"MEMORY", "performance"},
     {"TEX_ALIAS", "performance"}, {"TEX_VRAM_PRESSURE", "performance"}, {"ASTC_BC", "performance"}, {"LOD_GUARD", "performance"}, {"FIX_C0", "performance"}, {"FIX_ZERO", "performance"},
@@ -143,6 +143,7 @@ static const CfgMeta metas[] = {
     {"SUBMIT_DEFER", "1", "0|1", RESTART}, {"HOT_COOL", "300", "0|300", RESTART},
     // Advanced: scheduling
     {"ASYNC_PREEMPT", "1", "0|1|2", RESTART}, {"REPLAY_ASYNC", "1", "0|1", RESTART},
+    {"RUN_AHEAD", "2", "0..3", RESTART},
     {"FREE_CORES", "0", "0|1", RESTART}, {"TIMER_1MS", "1", "0|1", RESTART},
     // shaders and pipelines
     {"PIPE_WAIT", "default", "default|draw", RESTART}, {"PIPE_SKIP", "fullscreen", "strict|any|fullscreen", RESTART},

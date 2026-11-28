@@ -837,6 +837,7 @@ static void tab_settings(float scale) {
     opt_toggle("TOTK_ACQUIRE_AHEAD", UI_MENU_ACQUIRE_AHEAD, UI_MENU_ACQUIRE_AHEAD_DESC);
     opt_toggle("TOTK_CORE_LAZY", UI_MENU_CORE_LAZY, UI_MENU_CORE_LAZY_DESC);
     opt_toggle("TOTK_SUBMIT_DEFER", UI_MENU_SUBMIT_DEFER, UI_MENU_SUBMIT_DEFER_DESC);
+    opt_slider("TOTK_RUN_AHEAD", UI_MENU_RUN_AHEAD, 0, 3, UI_MENU_RUN_AHEAD_DESC, 1, "%.0f");
     static const char *const hot_values[] = {"300", "0"};
     const char *hot_names[] = {menu_text(UI_MENU_HOT_MEMORY_COOL), menu_text(UI_MENU_HOT_MEMORY_KEEP)};
     opt_choice_list("TOTK_HOT_COOL", UI_MENU_HOT_MEMORY, hot_values, hot_names, 2, UI_MENU_HOT_MEMORY_DESC);
