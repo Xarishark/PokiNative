@@ -48,7 +48,7 @@ static const char *const known[] = {
     "RENDER_SCALE", "REPLAY_ASYNC",
     "REPLAY_CHECK", "RESOLVE_CHECK", "ROMFS", "ROMFS_INDEX", "ROMFS_MMAP", "ROMFS_MODS", "ROMFS_PATCHES", "RUN_AHEAD",
     "ROMFS_PROOF_DIR", "ROMFS_VERIFY", "RUMBLE", "RUMBLE_CURVE", "RUMBLE_STRENGTH", "RUMBLE_TRIGGERS", "SAVE_SLOTS", "SAVE_SLOT", "SCRIPT_STEP", "SHADER_CACHE",
-    "SHADER_MEMO", "SHARED_FONTS", "SKIP_FS", "SHARPNESS", "SHOTS", "SHOTS_DIR", "SHOTS_FULL", "SPAWN_COUNT", "SPAWN_DIST", "SPEED_PROBE", "SPIN", "SPIN_HANDOFF_US", "SPLIT_DRAWS", "SPLIT_US", "STEP_TEN", "STICK_DEADZONE", "SUBMIT_DEFER", "DEFER_HOT", "DEFER_PRESENT", "SUBMIT_DEFER_US", "SUBMIT_SYNC", "SWKBD_ANSWER",
+    "SHADER_MEMO", "SHARED_FONTS", "SKIP_FS", "SHARPNESS", "SHOTS", "SHOTS_DIR", "SHOTS_FULL", "SPAWN_COUNT", "SPAWN_DIST", "SPEED_PROBE", "SPIN", "SPIN_HANDOFF_US", "SPLIT_DRAWS", "SPLIT_US", "STEP_TEN", "STICK_DEADZONE", "STREAM_CHECK", "SUBMIT_DEFER", "DEFER_HOT", "DEFER_PRESENT", "SUBMIT_DEFER_US", "SUBMIT_SYNC", "SWKBD_ANSWER",
     "SWKBD_TEST", "TEST_PAD", "TEST_PREPARE_SHADERS", "TEX_ALIAS", "TEX_MEMO", "TEX_RECLAIM", "TEX_VRAM_PRESSURE", "TIMER_1MS", "TRACE", "UBO_SNAPSHOT", "UPSCALER", "VALUE_SCAN", "VK_DYN_A2C", "VK_DYN_VERTEX", "VK_NO_FLOAT64",
     "VK_PRESENT", "VK_RECORDER", "VK_SSBO_ALIGN", "VK_SUBGROUP", "VK_SUBGROUP_PIN", "VK_VALIDATION", "VIEW_DIST", "VIEW_SRGB", "VOLUME", "VRAM_HEADROOM", "VS_OUTS",
     "WATCH_ADDR", "WATCH_READS", "WB_EXACT", "WB_ONESHOT", "WRITE_LOG", "WB_FENCE_LIMIT", "WINDOW_SIZE", "XFB", "XFB_SYNC", "XLATE", "XLATE_DEBUG", "XLATE_ID", "XLATE_PROCS", "ZSTD_CHECK", "ZSTD_NATIVE",
@@ -142,7 +142,16 @@ static const CfgMeta metas[] = {
     {"ACQUIRE_AHEAD", "0", "0|1", RESTART}, {"CORE_LAZY", "0", "0|1", RESTART},
     {"SUBMIT_DEFER", "1", "0|1", RESTART}, {"HOT_COOL", "300", "0|300", RESTART},
     // Advanced: scheduling
+#ifdef _WIN32
+    // Windows keeps the async replay: the issue #37 replay-stall reports are a Windows pattern (the game thread
+    // records the frame inline, 92.9 ms replay frames) and the replay thread overlaps that with the game. The
+    // Steam Deck A/B measured the opposite trade - mean +1 fps, 1% low 23.8 -> 12.8, 409 frames over 50 ms
+    // (docs/progress.md, the replay-async leg) - and sets the other platforms' default to 0; a Windows
+    // TOTK_TRACE=perf A/B is what would move this.
     {"ASYNC_PREEMPT", "1", "0|1|2", RESTART}, {"REPLAY_ASYNC", "1", "0|1", RESTART},
+#else
+    {"ASYNC_PREEMPT", "1", "0|1|2", RESTART}, {"REPLAY_ASYNC", "0", "0|1", RESTART},
+#endif
     {"RUN_AHEAD", "2", "0..3", RESTART},
     {"FREE_CORES", "0", "0|1", RESTART}, {"TIMER_1MS", "1", "0|1", RESTART},
     // shaders and pipelines
