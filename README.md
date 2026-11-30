@@ -7,7 +7,7 @@
 
 *Native Windows and experimental Linux x86-64 builds with a Vulkan renderer, built on your own PC from your own copy of the game. Not an emulator.*
 
-**Quick start:** Use your own `.XCI`,`.NSP` or `.NUP`, the 4.0.0 update only (no other update works), and `prod.keys`; build with PokiNative's launcher or RecompLauncher.
+**Quick start:** Use your own `.XCI`,`.NSP` or `.NUP`(Exerimental!), the 4.0.0 update only (no other update works), and `prod.keys`; build with PokiNative's launcher or RecompLauncher.
 
 [Download the launcher](https://github.com/privacymatters42069-del/PokiNative/releases) · [0.4.6.8 release notes](docs/releases/0.4.6.8.md) · [Requirements](#requirements) · [Getting started](#getting-started) · [Troubleshooting](#troubleshooting) · [Roadmap](docs/roadmap.md)
 
@@ -18,8 +18,6 @@
 </div>
 
 ---
-
-The information below documents the last release and remains available for reference. No further development is planned by the original maintainer.
 
 > [!IMPORTANT]
 > **This repository contains no game files and never will.** You need your own legally obtained copy of the game and the keys of your own console. Instructions for obtaining them will not be provided.
@@ -37,12 +35,15 @@ The information below documents the last release and remains available for refer
 
 ## What is PokiNative?
 
-PokiNative is a fork of KarPur a fan project. It takes the ARM64 code of *Pokémon Scarlet & Violet* (Nintendo Switch, 2022) and translates it into C code, which it compiles into a native Windows or Linux program. The Switch system and its graphics API are replaced by a runtime of our own, and the game draws its pictures through Vulkan.
+PokiNative is a fork of KarPur a fan project. It takes the ARM64 code of *Pokémon Scarlet & Violet* (Nintendo Switch, 2022) and translates it into C code, which it compiles into a native Windows or Linux program. The Switch system and its graphics API are replaced by a runtime of our own, and the game draws its pictures through Vulkan. 
+
+# All credits to @Gruntanamo for making KarPur
 
 In practice that means:
+
 - **60 FPS**
 - **DLSS, DLAA and Frame Generation**
-- **FSR 2**, adjustable internal render resolution and screen-space lighting
+- **FSR 2**, adjustable internal render resolution and screen-space lighting (FSR 4 is planned)
 - **keyboard,mouse and controller support!**
 - **more wild Pokémon**
 
@@ -56,10 +57,10 @@ The **PokiNative Launcher** does all the building for you.
 |---|---|---|
 | 🟢 | ***Pokémon Violet*, base game as `.xci`** (a cartridge dump) | Tested by the maintainer |
 | 🟢 | **Update 4.0.0 as `.nsp`** | Tested; the only supported update |
-| 🟡 | ***Pokémon Scarlet*, base game as `.xci`** | Works according to community reports; not tested by the maintainer |
+| 🟢 | ***Pokémon Scarlet*, base game as `.xci`** | Works according to community reports; not tested by the maintainer |
 | 🟢 | **DLC as `.nsp`** (optional) | Confirmed working, including the story areas |
 | 🟡 | **Base game as `.nsp`** (an eShop copy, or an `.xci` converted from nsp causes errors) | Merges with the update since launcher. It also needs a **firmware folder**: the system fonts come from the cartridge image, so an eShop copy takes them from your console's system files (the launcher's *Firmware folder*) |
-| 🔴 | Other updates than 4.0.0 | Not tested so not supported |
+| 🔴 | Other updates than 4.0.0 | Not supported |
 
 You also need **`prod.keys`** from the same console.
 
@@ -84,38 +85,39 @@ You also need **`prod.keys`** from the same console.
 
 ## Status
 
-**Milestone M6 of 6: PC extras.** The game is playable: from the title screen into the open world, with battles, picnics, fast travel, saving and loading. Now the work is on PC features and polish.
+**Milestone M6 of 7: PC extras.** The game is playable: from the title screen into the open world, with battles, picnics, fast travel, saving and loading. Now the work is on PC features and polish.
 
 | | Milestone | |
 |---|---|---|
 | ✅ | M0-M3 | Foundation, tools, the code translator, first sign of life |
 | ✅ | M4 | First picture through Vulkan |
 | ✅ | M5 | Playable |
-| 🔄 | **M6** | **PC extras**: 60 FPS ✅, DLSS / DLAA / Frame Generation ✅, FSR 2 ✅, launcher ✅, settings ✅, shader pre-build ✅, DLC ✅, render scale ✅, shadow quality ✅, detail and population controls ✅; further Linux and graphics polish remains |
+| 🔄 | M6 | Polish : 60 FPS ✅, DLSS / DLAA / Frame Generation ✅ (Frame Generation needs the separate supported Streamline files), FSR 2 ✅, launcher ✅, settings ✅, shader pre-build ✅, DLC ✅, render scale ✅, shadow quality ✅, detail and population controls ✅, Linux Audio Fix ❌|
+| ❌ | **M7** | PC Extras: , FSR 4 ❌,Steam Controller Support ❌,Cheat Menu or Trainer ❌,Ultrawide resolutions ❌,Photo folder for the in-game camera ❌, Mytery Gift support ❌,Easy Mod Loader❌,Portable Install ❌|
 
 Details: [docs/roadmap.md](docs/roadmap.md) · daily log: [docs/progress.md](docs/progress.md)
 
 ## Features
 
 ### 🧈 Smooth play
-- **60 FPS**, with the game's speed kept right, smooth effects and smooth walking indoors. Stay at 60 FPS for normal play: limits above 60 can break battle transitions and visual effects ([#85](https://github.com/Grunttanamo/KarPur/issues/85)).
+- **60 FPS**, with the game's speed kept right, smooth effects and smooth walking indoors. Stay at 60 FPS for normal play: limits above 60 can break battle transitions and visual effects
 - **Stutter reduction** (Settings tab, off by default, experimental): two contributed changes that let a
   window image be acquired again at its display time and let threads run without a virtual core until they ask for
   their core number. Measured as an improvement in play, but new, so they stay off until more people have tried them.
-- **All shaders prepared during the build:** about 36,000 shaders from your own game files are translated and handed to the graphics driver ahead of time. New areas, Pokémon and attacks appear without the stutter of first-time shader builds.
+- **All shaders prepared during the build:** about 36,000+ shaders from your own game files are translated and handed to the graphics driver ahead of time. New areas, Pokémon and attacks appear without the stutter of first-time shader builds.
 
 ### ✨ Picture
 - **NVIDIA DLAA**: smooth edges in the 3D world, at about 1 ms per frame.
 - **NVIDIA DLSS**: the 3D world is rendered at your window's size, or at 4K and then scaled down.
 - **DLSS Frame Generation**: 2× on RTX 40, up to 4× on RTX 50 cards. It needs Windows' hardware-accelerated GPU scheduling.
-- NVIDIA's files are not bundled. The launcher can download `nvngx_dlss.dll` from NVIDIA on request, or you can provide your own copy. Frame Generation needs the separate supported Streamline files.
+- (NVIDIA's files are not bundled. The launcher can download `nvngx_dlss.dll` from NVIDIA on request, or you can provide your own copy.)
 - **AMD FSR 2**: temporal anti-aliasing or window-sized upscaling on Vulkan, included with PokiNative. Moving characters and effects can leave trails until their own motion is tracked.
 - **Render scale**: internal image sizes from 800×450 to 3840×2160, independent of the window size. Wide, tall and portrait formats are experimental; their UI, visibility and character framing still need work. Fullscreen uses the monitor size.
 - **Ambient occlusion** and **Indirect light**: separate Off/Low/Medium/High settings for contact shading and screen-space colour bounce.
-- **AMD FSR 1** or bilinear scaling, with sharpness, when DLSS is off. The console's own **Handheld mode** (1280×720,
-  a real speed gain) is selectable too, next to the usual Docked (1920×1080) — a genuine performance option for AMD
+- **AMD FSR 1** or bilinear scaling, with sharpness, when DLSS is off.
+- **Handheld mode** The console's own (1280×720,a real speed gain) is selectable too, next to the usual Docked (1920×1080) — a genuine performance option for AMD
   and other non-NVIDIA cards, no reverse engineering required.
-- A **Graphics card** setting (Settings tab) picks which GPU runs the game when more than one is installed; NVIDIA-only
+- **Graphics card** setting (Settings tab) picks which GPU runs the game when more than one is installed; NVIDIA-only
   features lock themselves off automatically once you pick a non-NVIDIA card.
 - **Shadow quality** (Settings tab): the game's own sun shadow map is 1024×1024. x2, x3 and x4 take it up to
   4096×4096, which removes most of the jagged edges on shadows, and **Disabled** skips the shadow pass completely.
@@ -124,7 +126,7 @@ Details: [docs/roadmap.md](docs/roadmap.md) · daily log: [docs/progress.md](doc
 - At non-16:9 render scales, the HUD stays in a centred 16:9 area; some screens still need layout work.
 
 ### 🌿 A livelier Paldea
-**More wild Pokémon**, in four levels. The setting takes effect after a restart.
+- **More wild Pokémon**, in four levels. The setting takes effect after a restart.
 
 | Level | Pokémon at once | Good for |
 |---|---|---|
@@ -135,13 +137,13 @@ Details: [docs/roadmap.md](docs/roadmap.md) · daily log: [docs/progress.md](doc
 
 Switch 2 uses the spawn values of the fan mod [Pokémon Compass](https://compass.seri.studio) by Aria Seri and Kas Seri. The higher levels only raise the count. PokiNative contains these numbers, none of the mod's files.
 
-**People detail** and **Pokémon detail** can keep models at full detail farther away, up to 80 m. **Town people shown** offers the game's 12 or 24, 36 and 48 at once. Higher choices can increase memory pressure, so lower them if buildings or characters disappear.
+- **People detail** and **Pokémon detail** can keep models at full detail farther away, up to 80 m. **Town people shown** offers the game's 12 or 24, 36 and 48 at once. Higher choices can increase memory pressure, so lower them if buildings or characters disappear.
 
-**No version exclusives** (off by default): the wild Pokémon that are exclusive to the other edition spawn in yours
+- **No version exclusives** (off by default): the wild Pokémon that are exclusive to the other edition spawn in yours
 as well — 66 spawn entries across Paldea, Kitakami and the Blueberry Academy, including the version-split paradox
 Pokémon and Tauros' two breeds. Your own edition's Pokémon are unaffected.
 
-**No trade evolutions** (off by default): the 28 evolutions that can only happen through a trade work without one.
+- **No trade evolutions** (off by default): the 28 evolutions that can only happen through a trade work without one.
 16 of them on reaching a level, 12 by holding the item they needed and gaining a level. Both settings change values
 in the data your own copy of the game already contains; PokiNative adds none.
 
@@ -187,7 +189,7 @@ Your dumps, your keys and the built game stay on your PC. A guide in German is i
 
 ### Use RecompLauncher
 
-Install PokiNative from its page in RecompLauncher, then provide your own `.xci`, the 4.0.0 update, and `prod.keys` from your console; DLC is optional. RecompLauncher runs PokiNative's normal build in the background and starts the game when it finishes. Its setup supports XCI base games only because RecompLauncher canno
+- Install PokiNative from its page in RecompLauncher, then provide your own `.xci`, the 4.0.0 update, and `prod.keys` from your console; DLC is optional. RecompLauncher runs PokiNative's normal build in the background and starts the game when it finishes. Its setup supports XCI base games only (Experimental .nsp and .nup support coming!)
 
 
 
