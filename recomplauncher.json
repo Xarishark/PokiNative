@@ -7,9 +7,9 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your own Pokémon Scarlet or Violet base game (.xci)",
+      "label": "Your own Pokémon Scarlet or Violet base game (.xci,nsp,nup)",
       "role": "game",
-      "formats": [{ "type": "file", "extensions": ["xci"], "requires": ["keys"] }]
+      "formats": [{ "type": "file", "extensions": ["xci", "nsp", "nup'], "requires": ["keys"] }]
     },
     {
       "id": "update",
