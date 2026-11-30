@@ -666,6 +666,74 @@ partial class MainForm : Form
         UpdateGpuLock();
     }
 
+    // The settings the game will really use, from --probe-settings (runtime/cfg_probe.c, no game files needed): rows
+    // whose value comes from the device profile or the table are re-selected to what the game resolves on this
+    // machine - the fallbacks above cannot know a Deck profile. Player-set ini values and environment overrides stay
+    // as the ini shows them (the game's F1 menu handles those). Cached per exe and its last write time.
+    Dictionary<string, (string Source, string Value)>? settingsCache;
+    string? settingsCacheExe, settingsCacheStamp;
+
+    async Task<Dictionary<string, (string Source, string Value)>?> ProbeSettings(string exe)
+    {
+        string stamp = File.GetLastWriteTimeUtc(exe).Ticks.ToString();
+        if (settingsCacheExe == exe && settingsCacheStamp == stamp && settingsCache != null) return settingsCache;
+        try
+        {
+            var psi = new ProcessStartInfo(exe, "--probe-settings")
+            {
+                WorkingDirectory = Path.GetDirectoryName(exe)!, RedirectStandardError = true, RedirectStandardOutput = true,
+                UseShellExecute = false, CreateNoWindow = true,
+            };
+            using var p = Process.Start(psi);
+            if (p == null) return null;
+            string output = await p.StandardOutput.ReadToEndAsync();
+            await p.StandardError.ReadToEndAsync();
+            await p.WaitForExitAsync();
+            if (p.ExitCode != 0 || !output.Contains("settings: ok")) return null;
+            var map = new Dictionary<string, (string Source, string Value)>();
+            foreach (Match m in Regex.Matches(output, @"^TOTK_([A-Z_0-9]+) (env|ini|profile|default) (\S+) (live|restart) (.*)\r?$", RegexOptions.Multiline))
+                map[m.Groups[1].Value] = (m.Groups[2].Value, m.Groups[5].Value);
+            if (map.Count == 0) return null;
+            settingsCache = map;
+            settingsCacheExe = exe;
+            settingsCacheStamp = stamp;
+            return map;
+        }
+        catch { return null; }
+    }
+
+    async Task ApplyProbeSettings(string exe)
+    {
+        var map = await ProbeSettings(exe);
+        if (map == null || targetBox.Text == "" || Builder.Exe(targetBox.Text) != exe) return;
+        void SelectProbe(ComboBox c, string key, string fallback)
+        {
+            if (!c.Enabled || !map.TryGetValue(key, out var f) || f.Value == "" || f.Source is not ("profile" or "default")) return;
+            var items = ((string Value, string Name)[])c.Tag!;
+            if (Array.FindIndex(items, x => x.Value.Equals(f.Value, StringComparison.OrdinalIgnoreCase)) < 0)
+                Fill(c, items.Append((f.Value, f.Value.Replace("x", " \u00d7 "))).ToArray());
+            Select(c, f.Value, fallback);
+        }
+        SelectProbe(fpsLimit, "FPS_LIMIT", "60");
+        SelectProbe(windowSize, "WINDOW_SIZE", "1920x1080");
+        SelectProbe(renderScale, "OUTPUT_RES", "1920x1080");
+        SelectProbe(present, "VK_PRESENT", "mailbox");
+        SelectProbe(opMode, "OPERATION_MODE", "docked");
+        SelectProbe(dlssModel, "DLAA_PRESET", "5");
+        SelectProbe(frameGen, "FRAMEGEN", "0");
+        SelectProbe(overlay, "PERF_OVERLAY", "off");
+        SelectProbe(population, "POPULATION", "switch");
+        SelectProbe(peopleShown, "PEOPLE_SHOWN", "12");
+        SelectProbe(shadowRes, "SHADOW_RES", "0");
+        SelectProbe(ao, "AO", "0");
+        SelectProbe(indirectLight, "INDIRECT_LIGHT", "0");
+        SelectProbe(runAhead, "RUN_AHEAD", "2");
+        if (map.TryGetValue("FULLSCREEN", out var fs) && fs.Source is "profile" or "default" && fs.Value != "")
+            fullscreen.Checked = fs.Value == "1";
+        if (map.TryGetValue("REPLAY_ASYNC", out var ra) && ra.Source is "profile" or "default" && ra.Value != "")
+            replayAsync.Checked = ra.Value == "1";
+    }
+
     static void Fill(ComboBox c, (string Value, string Name)[] items)
     {
         c.Items.Clear();
@@ -1042,6 +1110,7 @@ partial class MainForm : Form
         DlssStatus();
         FgStatus();
         _ = DetectGpus(built ? Builder.Exe(targetBox.Text) : "", built ? ini.Get("gpu_name") : null);
+        if (built) _ = ApplyProbeSettings(Builder.Exe(targetBox.Text));
     }
 
     // ---- DLSS Frame Generation: NVIDIA Streamline's files are NVIDIA's; the player adds their own copies next to
