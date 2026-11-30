@@ -11,7 +11,7 @@ Every milestone has a clear goal that can be checked. A milestone counts as done
 | ✅ **M4** | First picture | The title screen is rendered through Vulkan |
 | ✅ **M5** | Playable | Walking around, battles, saving and loading work |
 | 🔄 **M6** | Polish | Higher frame rate, a better picture, settings, an installer, smooth play on other PCs |
-| ❌ | **M7** | PC Extras: FSR 4,Steam Controller Support,Cheat Menu or Trainer,Ultrawide resolutions,Photo folder for the in-game camera , Mytery Gift support ,Easy Mod Loader,Portable Install |
+| ❌ **M7** | PC Extras: FSR 4,Steam Controller Support,Cheat Menu or Trainer,Ultrawide resolutions,Photo folder for the in-game camera , Mytery Gift support ,Easy Mod Loader,Portable Install |
 
 ## M6 in detail
 
