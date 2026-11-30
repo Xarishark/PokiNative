@@ -783,6 +783,46 @@ sealed class MainWindow : Window
                     "Launcher settings saved. Game settings can be saved after installation."); return Task.CompletedTask;
             }, true))));
         _ = DetectGpus(gpu, ini.Get("gpu_name") ?? "");
+        string gameExe = Install.Game(state.Target);
+        if (File.Exists(gameExe)) _ = ApplyProbe(gameExe);
+
+        // Rows whose value the game takes from the device profile or its own table are re-selected to the resolved
+        // value: the fallbacks above cannot know a Deck profile. Player-set ini values and environment overrides stay.
+        async Task ApplyProbe(string exe)
+        {
+            var map = await ProbeSettings(exe);
+            if (map == null) return;
+            void SelectProbe(ComboBox c, string key, string[] choices)
+            {
+                if (!c.IsEnabled || !map.TryGetValue(key, out var f) || f.Value == "" || f.Source is not ("profile" or "default")) return;
+                c.ItemsSource = choices.Contains(f.Value) ? choices : choices.Append(f.Value).ToArray();
+                c.SelectedItem = f.Value;
+            }
+            SelectProbe(fps, "FPS_LIMIT", ["30", "40", "45", "60", "90", "120", "144", "display"]);
+            SelectProbe(size, "WINDOW_SIZE", ["800x450", "854x480", "960x720", "1080x1920", "1200x800", "1280x720", "1280x800",
+                "1440x1080", "1600x900", "1620x1080", "1920x1080", "1920x1200", "2560x1080", "2560x1440",
+                "3440x1440", "3840x2160", "5120x1440"]);
+            SelectProbe(renderScale, "OUTPUT_RES", ["800x450", "854x480", "1280x720", "1920x1080", "2560x1440", "3840x2160",
+                "2560x1080", "3440x1440", "5120x1440", "1440x1080", "1620x1080", "1920x1200", "1080x1920"]);
+            SelectProbe(scale, "UPSCALER", ["fsr", "bilinear"]);
+            SelectProbe(present, "VK_PRESENT", ["mailbox", "fifo", "immediate"]);
+            SelectProbe(overlay, "PERF_OVERLAY", ["off", "fps", "full"]);
+            SelectProbe(shadow, "SHADOW_RES", ["0", "2048", "3072", "4096", "off"]);
+            SelectProbe(ao, "AO", ["0", "1", "2", "3"]);
+            SelectProbe(indirectLight, "INDIRECT_LIGHT", ["0", "1", "2", "3"]);
+            SelectProbe(population, "POPULATION", ["switch", "switch2", "enhanced", "extreme"]);
+            SelectProbe(peopleShown, "PEOPLE_SHOWN", ["12", "24", "36", "48"]);
+            SelectProbe(runAhead, "RUN_AHEAD", ["0", "1", "2", "3"]);
+            if (map.TryGetValue("FULLSCREEN", out var fs) && fs.Source is "profile" or "default" && fs.Value != "")
+            {
+                fullscreen.IsChecked = fs.Value == "1";
+                size.IsEnabled = fs.Value != "1";
+            }
+            if (map.TryGetValue("OPERATION_MODE", out var om) && om.Source is "profile" or "default" && om.Value != "")
+                handheld.IsChecked = om.Value == "handheld";
+            if (map.TryGetValue("REPLAY_ASYNC", out var ra) && ra.Source is "profile" or "default" && ra.Value != "")
+                replayAsync.IsChecked = ra.Value == "1";
+        }
     }
 
     void Controls()
@@ -822,6 +862,35 @@ sealed class MainWindow : Window
                     return Task.CompletedTask;
                 }, true))));
     }
+    // The settings the game will really use, from --probe-settings (runtime/cfg_probe.c, no game files needed):
+    // TOTK_<KEY> <source> <values> <live|restart> <value> per line, source env|ini|profile|default.
+    async Task<Dictionary<string, (string Source, string Value)>?> ProbeSettings(string exe)
+    {
+        try
+        {
+            var start = new System.Diagnostics.ProcessStartInfo(exe, "--probe-settings")
+            {
+                WorkingDirectory = state.Target, RedirectStandardError = true,
+                RedirectStandardOutput = true, UseShellExecute = false,
+            };
+            using var process = System.Diagnostics.Process.Start(start);
+            if (process == null) return null;
+            var output = process.StandardOutput.ReadToEndAsync();
+            var error = process.StandardError.ReadToEndAsync();
+            await Task.WhenAll(output, error, process.WaitForExitAsync());
+            if (process.ExitCode != 0 || !output.Result.Contains("settings: ok")) return null;
+            var map = new Dictionary<string, (string Source, string Value)>();
+            foreach (var line in output.Result.Split('\n'))
+            {
+                var parts = line.TrimEnd('\r').Split(' ', 5);
+                if (parts.Length == 5 && parts[0].StartsWith("TOTK_"))
+                    map[parts[0]["TOTK_".Length..]] = (parts[1], parts[4]);
+            }
+            return map.Count > 0 ? map : null;
+        }
+        catch { return null; }
+    }
+
     async Task DetectGpus(ComboBox combo, string selected)
     {
         string exe = Install.Game(state.Target);
