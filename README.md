@@ -7,7 +7,7 @@
 
 *Native Windows and experimental Linux x86-64 builds with a Vulkan renderer, built on your own PC from your own copy of the game. Not an emulator.*
 
-**Quick start:** Use your own XCI, the 4.0.0 update, and `prod.keys`; build with PokiNative's launcher or RecompLauncher. RecompLauncher accepts XCI base games only because it cannot request the firmware folder needed by an NSP base game.
+**Quick start:** Use your own XCI (for RecompLauncher) or NSP (NUP is a work in progress), the 4.0.0 update only (no other update works), and `prod.keys`; build with PokiNative's launcher or RecompLauncher. RecompLauncher accepts XCI base games only because it cannot request the firmware folder needed by an NSP base game.
 
 [Download the launcher](https://github.com/privacymatters42069-del/PokiNative/releases) · [0.4.6.8 release notes](docs/releases/0.4.6.8.md) · [Requirements](#requirements) · [Getting started](#getting-started) · [Troubleshooting](#troubleshooting) · [Roadmap](docs/roadmap.md)
 
