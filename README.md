@@ -97,13 +97,6 @@ Details: [docs/roadmap.md](docs/roadmap.md) · daily log: [docs/progress.md](doc
 
 ## Features
 
-### 🎮 New F1 Menu!
-- **Graphic Settings in-game!** Window settings,resolution and overlay,picture options (DLSS,FSR) and even a color profile
-- **Settings** Change the games frame rate,population and detail,performance and compatibility options and even the menu language
-- **Controls** Reconfigure your buttons on the fly
-- **Advanced** Settings for testing and troubleshooting, Change them only when you know why!
-- **Logs!** 
-
 ### 🧈 Smooth play
 - **60 FPS**, with the game's speed kept right, smooth effects and smooth walking indoors. Stay at 60 FPS for normal play: limits above 60 can break battle transitions and visual effects ([#85](https://github.com/Grunttanamo/KarPur/issues/85)).
 - **Stutter reduction** (Settings tab, off by default, experimental): two contributed changes that let a
@@ -154,15 +147,13 @@ in the data your own copy of the game already contains; PokiNative adds none.
 
 ### 🕹️ Controls
 - **Mouse and keyboard or controller**; the mouse turns the camera.
-- **A controls page in the style of the game's own menus**, opened with **F1** or **Esc**. It has:
-  - remapping of every key and button
-  - button layout and motion controls
-  - vibration
-  - stick dead zone and mouse sensitivity
-  - the performance overlay (Off / FPS / Full)
-  - **Quit game**, with a confirmation, so fullscreen no longer needs Alt-F4 (#25)
-
-  Its texts are in English, German and Russian.
+- **🎮 New F1 Menu!
+- **Graphic Settings in-game!** Window settings,resolution and overlay,picture options (DLSS,FSR) and even a color profile
+- **Settings** Change the games frame rate,population and detail,performance and compatibility options and even the menu language
+- **Controls** Reconfigure your buttons on the fly
+- **Advanced** Settings for testing and troubleshooting, Change them only when you know why!
+- **Logs!** 
+Its texts are in English, German and Russian.
 - **The launcher itself works with a controller** too (#30): the sidebar's tabs and Play follow the stick or D-pad, A
   opens a page or presses a button, B goes back.
 
