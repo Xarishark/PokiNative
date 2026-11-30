@@ -7,7 +7,7 @@
 
 *Native Windows and experimental Linux x86-64 builds with a Vulkan renderer, built on your own PC from your own copy of the game. Not an emulator.*
 
-**Quick start:** Use your own XCI (for RecompLauncher) or NSP (NUP is a work in progress), the 4.0.0 update only (no other update works), and `prod.keys`; build with PokiNative's launcher or RecompLauncher. RecompLauncher accepts XCI base games only because it cannot request the firmware folder needed by an NSP base game.
+**Quick start:** Use your own `.XCI`(for RecompLauncher) or `.NSP` (NUP is a work in progress), the 4.0.0 update only (no other update works), and `prod.keys`; build with PokiNative's launcher or RecompLauncher. RecompLauncher accepts XCI base games only because it cannot request the firmware folder needed by an NSP base game.
 
 [Download the launcher](https://github.com/privacymatters42069-del/PokiNative/releases) · [0.4.6.8 release notes](docs/releases/0.4.6.8.md) · [Requirements](#requirements) · [Getting started](#getting-started) · [Troubleshooting](#troubleshooting) · [Roadmap](docs/roadmap.md)
 
@@ -55,7 +55,7 @@ The **PokiNative Launcher** does all the building for you.
 | 🟢 | **Update 4.0.0 as `.nsp`** | Tested; the only supported update |
 | 🟡 | ***Pokémon Scarlet*, base game as `.xci`** | Works according to community reports; not tested by the maintainer |
 | 🟢 | **DLC as `.nsp`** (optional) | Confirmed working, including the story areas |
-| 🟡 | **Base game as `.nsp`** (an eShop copy, or an `.xci` converted from one) | Merges with the update since launcher 0.3.5 (#40). It also needs a **firmware folder**: the system fonts come from the cartridge image, so an eShop copy takes them from your console's system files (the launcher's *Firmware folder*) |
+| 🟡 | **Base game as `.nsp`** (an eShop copy, or an `.xci` converted from nsp causes errors) | Merges with the update since launcher 0.3.5 (#40). It also needs a **firmware folder**: the system fonts come from the cartridge image, so an eShop copy takes them from your console's system files (the launcher's *Firmware folder*) |
 | 🔴 | Other updates than 4.0.0 | Not tested so not supported |
 
 You also need **`prod.keys`** from the same console.
