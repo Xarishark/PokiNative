@@ -43,7 +43,7 @@ In practice that means:
 - **60 FPS**
 - **DLSS, DLAA and Frame Generation**
 - **FSR 2**, adjustable internal render resolution and screen-space lighting
-- **keyboard and mouse**
+- **keyboard,mouse and controller support!**
 - **more wild Pokémon**
 
 The **PokiNative Launcher** does all the building for you.
