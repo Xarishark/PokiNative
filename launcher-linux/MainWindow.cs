@@ -29,10 +29,13 @@ sealed class MainWindow : Window
     readonly List<Action> navigationPages = [];
     readonly List<string> log = [];
     readonly List<Control> operations = [];
+    readonly Canvas padLayer = new() { IsHitTestVisible = false };
     // The ring that marks the control the pad (or the keyboard) is on: keyboard focus alone is invisible on the
     // page's custom-styled controls, so pad users could not see which row the stick had reached (the Windows
-    // launcher draws a ring on every selectable control).
-    readonly Border padCursor = new() { IsHitTestVisible = false, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(9) };
+    // launcher draws a ring on every selectable control). An overlay over the content column, placed from the
+    // focused control's window position every pad tick - an adorner cached a pre-layout position and sat in the
+    // window's corner instead of over the control, and did not follow scrolling.
+    readonly Border padCursor = new() { IsHitTestVisible = false, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(11), IsVisible = false };
     Control? padCursorTarget;
     readonly Dictionary<string, TextBox> inputs = [];
     readonly Image sidebarLogo = new() { Height = 78, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left };
@@ -121,6 +124,8 @@ sealed class MainWindow : Window
         contentScroll.Margin = new Thickness(32, 30, 32, 20);
         contentScroll.HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
         Grid.SetColumn(contentScroll, 1); root.Children.Add(contentScroll);
+        Grid.SetColumn(padLayer, 1); root.Children.Add(padLayer);   // above the content, not hit-testable
+        padLayer.Children.Add(padCursor);
         cancel.Click += (_, _) => buildCancellation?.Cancel();
         var footer = Stack(progress, status, cancel);
         footer.Margin = new Thickness(270, 12, 32, 20);
@@ -198,11 +203,8 @@ sealed class MainWindow : Window
     {
         var body = Stack(Text(eyebrow.ToUpperInvariant(), 12, "#B49CE1"), Text(title, 30));
         foreach (Control control in children) body.Children.Add(control);
-        if (padCursorTarget is not null)
-        {
-            AdornerLayer.SetAdorner(padCursorTarget, null);
-            padCursorTarget = null;
-        }
+        padCursorTarget = null;
+        padCursor.IsVisible = false;
         page.Content = body;
     }
     void SelectNavigation(int index)
@@ -215,6 +217,7 @@ sealed class MainWindow : Window
     void PollGamepad()
     {
         if (gamepad == null) return;
+        MovePadCursor();   // the ring follows scrolling and late layout without waiting for input
         if (!IsActive || !gamepad.TryRead(out uint now))
         {
             padHeld = 0;
@@ -321,24 +324,37 @@ sealed class MainWindow : Window
                 Math.Max(0, position.Value.Y + control.Bounds.Height - contentScroll.Viewport.Height));
     }
 
-    // Moves the pad cursor ring to the newly focused control of the page: an adorner sits over the control and
-    // follows it while the page scrolls. Controls outside the page (the sidebar's own highlight) clear the ring.
+    // Places the ring over the focused control: the overlay canvas covers the scroll viewport, so the control's
+    // position translated into the canvas is where the ring must sit, wherever the page is scrolled to. Called
+    // when focus moves and on every pad tick, so the ring follows scrolling and late layout.
+    void MovePadCursor()
+    {
+        if (padCursorTarget is not Control control) { padCursor.IsVisible = false; return; }
+        Point? p = control.TranslatePoint(new Point(0, 0), padLayer);
+        if (p is not Point pos) { padCursor.IsVisible = false; return; }
+        Canvas.SetLeft(padCursor, pos.X - 4);
+        Canvas.SetTop(padCursor, pos.Y - 4);
+        padCursor.Width = control.Bounds.Width + 8;
+        padCursor.Height = control.Bounds.Height + 8;
+        padCursor.IsVisible = true;
+    }
+
+    // Moves the pad cursor ring to the newly focused control of the page. Controls outside the page (the
+    // sidebar's own highlight) clear the ring.
     void TrackPadCursor(Control? control)
     {
-        if (padCursorTarget is not null)
-        {
-            AdornerLayer.SetAdorner(padCursorTarget, null);
-            padCursorTarget = null;
-        }
+        padCursorTarget = null;
+        padCursor.IsVisible = false;
         if (control is not (Button or CheckBox or ComboBox or Slider)) return;
         bool inPage = false;
         for (Visual? v = control; v is not null; v = v.GetVisualParent())
             if (v == page) { inPage = true; break; }
         if (!inPage) return;
-        AdornerLayer layer = AdornerLayer.GetAdornerLayer(control);
-        if (layer is null) return;
-        AdornerLayer.SetAdorner(control, padCursor);
         padCursorTarget = control;
+        MovePadCursor();
+        // focus fires before the fresh page's layout pass; without this the ring would size and place itself
+        // from the pre-layout bounds (it rendered as a small circle near the page's top-left corner)
+        Dispatcher.UIThread.Post(MovePadCursor, DispatcherPriority.Loaded);
     }
 
     void PadInPage(uint pressed)
