@@ -680,9 +680,35 @@ static void load_ini(void) {
     }
 }
 
+// At start-up, log every known key whose value does not simply come from the defaults table: what karpur.ini sets,
+// what the environment overrides, and what the Steam Deck profile contributes. A stale karpur.ini can hold an old
+// default that silently beats a new one (a player-set run_ahead = 0 kept the run-ahead off through a whole tuning
+// session) - one line here makes that visible in every log without a probe run.
+static void dump_deviations(void) {
+    static int dumped;
+    if (dumped) return;
+    dumped = 1;
+    for (size_t i = 0; i < sizeof known / sizeof *known; i++) {
+        char var[80];
+        snprintf(var, sizeof var, PREFIX "%s", known[i]);
+        const char *r = raw_get(var);
+        if (r) {
+            rt_log("cfg: %s = %s (%s)", known[i], r, cfg_from_env(var) ? "environment" : "karpur.ini");
+            continue;
+        }
+        if (profile_of())
+            for (size_t j = 0; j < sizeof DECK / sizeof *DECK; j++)
+                if (!strcasecmp(DECK[j].key, known[i])) {
+                    rt_log("cfg: %s = %s (Steam Deck profile)", known[i], DECK[j].value);
+                    break;
+                }
+    }
+}
+
 void cfg_init(void) {
     load_ini();
     if (profile_of())
         rt_log("cfg: device profile Steam Deck: defaults for the keys karpur.ini does not set (TOTK_DEVICE_PROFILE=desktop "
                "turns it off)");
+    dump_deviations();
 }
