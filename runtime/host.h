@@ -366,6 +366,7 @@ void rt_boot(void);                                        // boot.c
 // process exit code.
 int probe_cfg(void);                                       // cfg_probe.c
 int probe_settings(void);                                  // cfg_probe.c: every setting as this machine resolves it
+int probe_audio(void);                                     // audio_mixer.c: the audio driver, the playback devices, a 1 s tone
 int probe_dpi(void);                                       // dpi_probe_win.c (Windows only)
 int probe_loader(void), probe_kernel(void), probe_ipc(void), probe_services(void), probe_fs(void);
 int probe_gfx_abi(void);                                   // gfx_abi_probe.c
