@@ -7,13 +7,13 @@
 
 *Native Windows and experimental Linux x86-64 builds with a Vulkan renderer, built on your own PC from your own copy of the game. Not an emulator.*
 
-**Quick start:** Use your own `.XCI`(for RecompLauncher) or `.NSP` (NUP is a work in progress), the 4.0.0 update only (no other update works), and `prod.keys`; build with PokiNative's launcher or RecompLauncher. RecompLauncher accepts XCI base games only because it cannot request the firmware folder needed by an NSP base game.
+**Quick start:** Use your own `.XCI`,`.NSP` or `.NUP`, the 4.0.0 update only (no other update works), and `prod.keys`; build with PokiNative's launcher or RecompLauncher.
 
 [Download the launcher](https://github.com/privacymatters42069-del/PokiNative/releases) · [0.4.6.8 release notes](docs/releases/0.4.6.8.md) · [Requirements](#requirements) · [Getting started](#getting-started) · [Troubleshooting](#troubleshooting) · [Roadmap](docs/roadmap.md)
 
 <a href="https://recomplauncher.com/game/pokinative"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a> [![Verified developer on RecompStore](https://recompstore.com/assets/press/verified-dark.svg)](https://recomplauncher.com/dev/privacymatters42069-del)
 
-# Thank you all for over 6000 downloads on Github!!! Its so exciting and so fulfilling to know we all are enjoying Paldea, hopefully soon we can all enjoy it together! :) 
+# Thank you all for over 7000 downloads on Github!!! Its so exciting and so fulfilling to know we all are enjoying Paldea, hopefully soon we can all enjoy it together! :) 
 
 </div>
 
@@ -27,6 +27,9 @@ The information below documents the last release and remains available for refer
 > Everything is built from your files, on your PC, for your own use. Do not share it.
 
 > [!IMPORTANT]
+> **For a new game, keep Render scale at 1920×1080 until character creation is complete.** The character preview and ID photo can be misplaced or missing at other internal resolutions. After finishing character creation, change Render scale to your preferred size and restart the game. This is a temporary workaround while the capture and layout are fixed.
+
+> [!IMPORTANT]
 > **If the game crashes, try the two independent Compatibility switches in Settings.** The original mode changes GPU submission timing; **Keep hot memory active** sets `hot_cool = 0` and can be turned off again. On supported desktop PCs, enabling Resizable BAR may also improve performance; see the [launcher guide](docs/launcher.md#die-tabs) for the general UEFI/BIOS steps. Results vary by system.
 
 > [!IMPORTANT]
@@ -37,7 +40,7 @@ The information below documents the last release and remains available for refer
 PokiNative is a fork of KarPur a fan project. It takes the ARM64 code of *Pokémon Scarlet & Violet* (Nintendo Switch, 2022) and translates it into C code, which it compiles into a native Windows or Linux program. The Switch system and its graphics API are replaced by a runtime of our own, and the game draws its pictures through Vulkan.
 
 In practice that means:
-- a steady **60 FPS**
+- **60 FPS**
 - **DLSS, DLAA and Frame Generation**
 - **FSR 2**, adjustable internal render resolution and screen-space lighting
 - **keyboard and mouse**
@@ -55,7 +58,7 @@ The **PokiNative Launcher** does all the building for you.
 | 🟢 | **Update 4.0.0 as `.nsp`** | Tested; the only supported update |
 | 🟡 | ***Pokémon Scarlet*, base game as `.xci`** | Works according to community reports; not tested by the maintainer |
 | 🟢 | **DLC as `.nsp`** (optional) | Confirmed working, including the story areas |
-| 🟡 | **Base game as `.nsp`** (an eShop copy, or an `.xci` converted from nsp causes errors) | Merges with the update since launcher 0.3.5 (#40). It also needs a **firmware folder**: the system fonts come from the cartridge image, so an eShop copy takes them from your console's system files (the launcher's *Firmware folder*) |
+| 🟡 | **Base game as `.nsp`** (an eShop copy, or an `.xci` converted from nsp causes errors) | Merges with the update since launcher. It also needs a **firmware folder**: the system fonts come from the cartridge image, so an eShop copy takes them from your console's system files (the launcher's *Firmware folder*) |
 | 🔴 | Other updates than 4.0.0 | Not tested so not supported |
 
 You also need **`prod.keys`** from the same console.
@@ -76,8 +79,8 @@ You also need **`prod.keys`** from the same console.
 
 | | Platform | Status |
 |---|---|---|
-| 🟢 | Windows 10 / 11 | Tested (Ryzen 7 7800X3D, RTX 3080,5600X3D, 9070XT) |
-| 🧪 | Linux, Steam Deck | Experimental native AppImage launcher that builds the game locally. Scenery, text entry and performance still need wider Linux testing; Linux/Vulkan reports and pull requests are welcome. See [Linux launcher guide](docs/launcher-linux.md) |
+| 🟢 | Windows 10 / 11 | Tested (Ryzen 7 7800X3D, 9070XT,5600X3D, RTX 3080) |
+| 🟢 | Linux, Steam Deck | Linux/Vulkan reports and pull requests are welcome. See [Linux launcher guide](docs/launcher-linux.md) |
 
 ## Status
 
@@ -94,9 +97,16 @@ Details: [docs/roadmap.md](docs/roadmap.md) · daily log: [docs/progress.md](doc
 
 ## Features
 
-### 🎮 Smooth play
+### 🎮 New F1 Menu!
+- **Graphic Settings in-game!** Window settings,resolution and overlay,picture options (DLSS,FSR) and even a color profile
+- **Settings** Change the games frame rate,population and detail,performance and compatibility options and even the menu language
+- **Controls** Reconfigure your buttons on the fly
+- **Advanced** Settings for testing and troubleshooting, Change them only when you know why!
+- **Logs!** 
+
+### 🧈 Smooth play
 - **60 FPS**, with the game's speed kept right, smooth effects and smooth walking indoors. Stay at 60 FPS for normal play: limits above 60 can break battle transitions and visual effects ([#85](https://github.com/Grunttanamo/KarPur/issues/85)).
-- **Stutter reduction** (Settings tab, off by default, experimental): two contributed changes (#49, #53) that let a
+- **Stutter reduction** (Settings tab, off by default, experimental): two contributed changes that let a
   window image be acquired again at its display time and let threads run without a virtual core until they ask for
   their core number. Measured as an improvement in play, but new, so they stay off until more people have tried them.
 - **All shaders prepared during the build:** about 36,000 shaders from your own game files are translated and handed to the graphics driver ahead of time. New areas, Pokémon and attacks appear without the stutter of first-time shader builds.
@@ -186,10 +196,9 @@ Your dumps, your keys and the built game stay on your PC. A guide in German is i
 
 ### Use RecompLauncher
 
-Install PokiNative from its page in RecompLauncher, then provide your own `.xci`, the 4.0.0 update, and `prod.keys` from your console; DLC is optional. RecompLauncher runs PokiNative's normal build in the background and starts the game when it finishes. Its setup supports XCI base games only because RecompLauncher cannot request the firmware folder needed by an NSP base game. Use PokiNative's own Setup tab for NSP.
+Install PokiNative from its page in RecompLauncher, then provide your own `.xci`, the 4.0.0 update, and `prod.keys` from your console; DLC is optional. RecompLauncher runs PokiNative's normal build in the background and starts the game when it finishes. Its setup supports XCI base games only because RecompLauncher canno
 
-> [!IMPORTANT]
-> **For a new game, keep Render scale at 1920×1080 until character creation is complete.** The character preview and ID photo can be misplaced or missing at other internal resolutions. After finishing character creation, change Render scale to your preferred size and restart the game. This is a temporary workaround while the capture and layout are fixed.
+
 
 ## Troubleshooting
 
@@ -238,19 +247,18 @@ Use the launcher's **Feedback** tab with **Attach log**, or open an [issue](http
 
 PokiNative is mostly tested on the maintainer's PC, so reports from other systems help a lot. The launcher's **Feedback** tab fills in:
 - your launcher version, game, update and DLC
-- your GPU, CPU, RAM and Windows version
+- your GPU, CPU, RAM, Windows version, and GPU Driver Version
 
 You add a few words, and with *Attach log* the end of the game's log. **Open on GitHub** opens it as a filled-in [issue](https://github.com/privacymatters42069-del/PokiNative/issues). You need a free GitHub account for that, and reports are public. Without an account, *Copy report* copies the report for anywhere else.
 
 ## Known limits
 
 - Render scale changes the game's internal output resolution. The character creation preview and ID photo are currently reliable at 1920×1080; switch scales after creating your character. Wide, tall and portrait layouts remain experimental.
-- Online features (Union Circle, trading, Tera Raid matchmaking) are not available. The evolutions that would need
-  a trade have an offline route instead (**No trade evolutions** in Settings); four of them take a level rather
-  than their own item, because the game cannot name those items in an evolution condition.
+- Online features (Union Circle, trading, Tera Raid matchmaking) are not available. 
+- The evolutions that would need a trade have an offline route instead (**No trade evolutions** in Settings); four of them take a level rather than their own item, because the game cannot name those items in an evolution condition.
 - DLC is confirmed to work, including the story expansions.
 - People and Pokémon detail distance and the number of town people are configurable. Tree and grass visibility still follows the game's own streaming and culling decisions.
-- FSR 2 is available; there is no general AMD frame-generation option yet. Linux rendering remains experimental, with open texture and text-entry reports.
+- FSR 2 is available; there is no general AMD frame-generation option yet. 
 
 ## How it works
 
@@ -264,7 +272,7 @@ PokiNative builds on the MIT-licensed [TotK Recomp](https://github.com/valentder
 
 ## Built with AI
 
-This project would not exist without AI. An AI coding agent ([Claude Code](https://claude.com/claude-code) by Anthropic) writes most of the code and documentation. It also plans the work, explains every step, and analyses the reports and crash logs.
+This project would not exist without AI. An AI coding agent ([Claude Code](https://claude.com/claude-code) by Anthropic) wrote most of the code and documentation. It also plans the work, explains every step, and analyses the reports and crash logs. The current agent in use is Github Copilot
 
 The maintainer owns the game and the console, runs and tests every build on real hardware, and decides what goes in. The rules the agent works under are in [CLAUDE.md](CLAUDE.md).
 
