@@ -25,6 +25,11 @@
 > Everything is built from your files, on your PC, for your own use. Do not share it.
 
 > [!IMPORTANT]
+if you want to use framegen you need files fromm a game with DLSS framegen ,the launcher doesnt provide them
+>
+> "Missing next to karpur.exe: sl.interposer.dll, sl.common.dll, sl.dlss_g.dll, sl.reflex.dll, sl.pcl.dll, nvngx_dlssg.dll. Add them with the button (a game with DLSS Frame Generation has them; PokiNative does not include them). Turn on Windows' hardware-accelerated GPU scheduling (Settings > System > Display > Graphics) and restart the PC."
+
+> [!IMPORTANT]
 > **For a new game, keep Render scale at 1920×1080 until character creation is complete.** The character preview and ID photo can be misplaced or missing at other internal resolutions. After finishing character creation, change Render scale to your preferred size and restart the game. This is a temporary workaround while the capture and layout are fixed.
 
 > [!IMPORTANT]
