@@ -15,6 +15,7 @@
       "id": "update",
       "label": "Pokémon Scarlet or Violet update 4.0.0 (.nsp)",
       "role": "update",
+      "optional": true,
       "formats": [{ "type": "file", "extensions": ["nsp"], "requires": ["keys"] }]
     },
     {
