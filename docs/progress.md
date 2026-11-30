@@ -1,5 +1,11 @@
 # Progress
 
+## The start-up log names the host and the chosen GPU's driver (2026-11-30)
+
+- The log now opens with the machine the game runs on: `sys: OS: ...`, `sys: CPU: <brand>, N logical processors`, `sys: RAM: X.X GB, Y.Y GB in use` - the host lines of the "Copy system info" dialog, written once per run by `sysinfo_log_host` ([runtime/sysinfo.c](../runtime/sysinfo.c)), called from `cfg_init` right after the ini is read. The GPU and its driver join where they are known: the "vk: using gpu" line gained a driver line with the driver's name, extra info and version when the driver reports them (core since Vulkan 1.2) ([runtime/vk_device.c](../runtime/vk_device.c)).
+- Together with the settings dump of this morning, every bug-report log now carries its own context: the machine, the values that do not come from the defaults table (ini, environment, device profile), and the GPU with its driver - no "Copy system info" needed to read a log.
+- Verification: the game target rebuilds and links (clang); `--selftest` passes (0 failures); the probe run shows the three `sys:` lines followed by the settings dump, and `--probe-vkexec` shows the new driver line for the chosen device (`vk: driver llvmpipe Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2), version 0x06402008` in the container).
+
 ## Log the settings that do not come from the defaults table at start-up (2026-11-30)
 
 - `cfg_init` now prints one line per known key whose value does not simply come from the defaults table: what `karpur.ini` sets (`cfg: RUN_AHEAD = 0 (karpur.ini)`), what the environment overrides (`(environment)`), and what the Steam Deck profile contributes (`(Steam Deck profile)`). Keys at their table defaults stay silent, so a normal boot adds a handful of lines ([runtime/cfg.c](../runtime/cfg.c)).

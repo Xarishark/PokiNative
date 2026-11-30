@@ -14,6 +14,7 @@
 #include "cfg.h"
 #include "host.h"
 #include "platform/platform.h"
+#include "sysinfo.h"
 
 #define PREFIX "TOTK_"
 #define PREFIX_LEN 5
@@ -707,6 +708,7 @@ static void dump_deviations(void) {
 
 void cfg_init(void) {
     load_ini();
+    sysinfo_log_host();
     if (profile_of())
         rt_log("cfg: device profile Steam Deck: defaults for the keys karpur.ini does not set (TOTK_DEVICE_PROFILE=desktop "
                "turns it off)");
