@@ -25,7 +25,7 @@
 > Everything is built from your files, on your PC, for your own use. Do not share it.
 
 > [!IMPORTANT]
-if you want to use framegen you need files fromm a game with DLSS framegen ,the launcher doesnt provide them
+if you want to use framegen you need files from a game with DLSS framegen ,the launcher doesnt provide them
 >
 > "Missing next to karpur.exe: sl.interposer.dll, sl.common.dll, sl.dlss_g.dll, sl.reflex.dll, sl.pcl.dll, nvngx_dlssg.dll. Add them with the button (a game with DLSS Frame Generation has them; PokiNative does not include them). Turn on Windows' hardware-accelerated GPU scheduling (Settings > System > Display > Graphics) and restart the PC."
 
@@ -42,7 +42,7 @@ if you want to use framegen you need files fromm a game with DLSS framegen ,the 
 
 PokiNative is a fork of KarPur a fan project. It takes the ARM64 code of *Pokémon Scarlet & Violet* (Nintendo Switch, 2022) and translates it into C code, which it compiles into a native Windows or Linux program. The Switch system and its graphics API are replaced by a runtime of our own, and the game draws its pictures through Vulkan. 
 
-# All credits to @Gruntanamo for making KarPur
+# All credits to @Grunttanamo for making KarPur
 
 In practice that means:
 
