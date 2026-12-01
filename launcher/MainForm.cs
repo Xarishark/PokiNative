@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -53,7 +52,7 @@ partial class MainForm : Form
                       gpu = Combo(), opMode = Combo(), shadowRes = Combo(), stutter = Combo(), runAhead = Combo();
     readonly Label gpuNote = Theme.Label("", 9.5f, muted: true);
     readonly Dictionary<Control, Label> rowLabels = new();
-    readonly Button addStreamline = Theme.Button("Add Streamline files", glyph: Theme.GlyphFolder);
+    readonly Button addStreamline = Theme.Button("Download NVIDIA FG files", glyph: Theme.GlyphSetup);
     readonly Label fgNote = Theme.Label("", 9.5f, muted: true);
     readonly Label stutterNote = Theme.Label(
         "Experimental timing changes that can smooth out the hitches when the game streams in Pokémon and "
@@ -214,7 +213,7 @@ partial class MainForm : Form
         sharpness.ValueChanged += (_, _) => sharpnessValue.Text = sharpness.Value.ToString();
         saveSettings.Click += (_, _) => SaveGameSettings();
         addDlss.Click += async (_, _) => await DownloadDlss();
-        addStreamline.Click += (_, _) => AddStreamline();
+        addStreamline.Click += async (_, _) => await DownloadFrameGeneration();
         frameGen.SelectedIndexChanged += (_, _) =>
         {
             // frame generation runs on DLAA's picture at the window's size: both follow when it is switched on
@@ -626,8 +625,8 @@ partial class MainForm : Form
         if (locked && Value(frameGen) != "0") Select(frameGen, "0", "0");
         bool built = targetBox.Text != "" && File.Exists(Builder.Exe(targetBox.Text));
         antiAliasing.Enabled = built;
-        dlssModel.Enabled = frameGen.Enabled = addStreamline.Enabled = built && !locked;
-        addDlss.Enabled = built && !locked && !dlssDownloading;
+        dlssModel.Enabled = frameGen.Enabled = built && !locked;
+        addStreamline.Enabled = addDlss.Enabled = built && !locked && !dlssDownloading && !frameGenDownloading;
         gpuNote.Text = locked
             ? $"DLAA, DLSS and Frame Generation need an NVIDIA card: locked while \"{name}\" is selected above. AMD FSR 2 remains available."
             : "";
@@ -1173,12 +1172,23 @@ partial class MainForm : Form
         if (built) _ = ApplyProbeSettings(Builder.Exe(targetBox.Text));
     }
 
-    // ---- DLSS Frame Generation: NVIDIA Streamline's files are NVIDIA's; the player adds their own copies next to
-    // karpur.exe (games with DLSS Frame Generation ship them). Windows' hardware-accelerated GPU scheduling must be on.
+    // ---- DLSS Frame Generation: Streamline is downloaded from NVIDIA only after the player accepts its licenses.
 
-    static readonly string[] StreamlineFiles =
-        { "sl.interposer.dll", "sl.common.dll", "sl.dlss_g.dll", "sl.reflex.dll", "sl.pcl.dll", "nvngx_dlssg.dll" };
+    static readonly string[] StreamlineFiles = NvidiaRuntimeInstaller.StreamlineRuntimeNames.ToArray();
+    static readonly (string Name, string Url)[] DlssLicenses =
+    {
+        ("NVIDIA DLSS SDK license", "https://github.com/NVIDIA/DLSS/blob/v310.9.16/LICENSE.txt"),
+    };
+    static readonly (string Name, string Url)[] FrameGenerationLicenses =
+    {
+        ("NVIDIA Streamline SDK license", "https://github.com/NVIDIA-RTX/Streamline/blob/v2.14.16/license.txt"),
+        ("NVIDIA DLSS SDK license", "https://github.com/NVIDIA/DLSS/blob/v310.9.16/LICENSE.txt"),
+        ("NVIDIA NGX SDK license", "https://github.com/NVIDIA-RTX/Streamline/blob/v2.14.16/external/ngx-sdk/license.txt"),
+        ("NVIDIA Reflex SDK license", "https://github.com/NVIDIA-RTX/Streamline/blob/v2.14.16/external/reflex-sdk-vk/reflex.license.txt"),
+    };
     bool loadingGame;
+    bool dlssDownloading;
+    bool frameGenDownloading;
 
     static bool HagsOn()
     {
@@ -1196,8 +1206,8 @@ partial class MainForm : Form
         string dir = Path.GetDirectoryName(Builder.Exe(targetBox.Text))!;
         var missing = StreamlineFiles.Where(f => !File.Exists(Path.Combine(dir, f))).ToList();
         var notes = new List<string>();
-        if (missing.Count > 0) notes.Add("Missing next to karpur.exe: " + string.Join(", ", missing) + ". Add them with the button "
-                                         + "(a game with DLSS Frame Generation has them; PokiNative does not include them).");
+        if (missing.Count > 0) notes.Add("Missing next to karpur.exe: " + string.Join(", ", missing)
+                                         + ". Download them directly from NVIDIA with the button (about 320 MiB the first time).");
         if (!File.Exists(DlssPath())) notes.Add("Frame generation also needs nvngx_dlss.dll (Anti-aliasing above).");
         if (!HagsOn()) notes.Add("Turn on Windows' hardware-accelerated GPU scheduling (Settings > System > Display > Graphics) "
                                  + "and restart the PC.");
@@ -1206,48 +1216,11 @@ partial class MainForm : Form
                       + "Needs V-Sync off (Frame sync).";
     }
 
-    void AddStreamline()
-    {
-        using var dlg = new FolderBrowserDialog { Description = "Choose the folder that holds sl.interposer.dll and the other Streamline files" };
-        if (dlg.ShowDialog(this) != DialogResult.OK) return;
-        string dir = Path.GetDirectoryName(Builder.Exe(targetBox.Text))!;
-        int copied = 0;
-        var notFound = new List<string>();
-        try
-        {
-            foreach (string f in StreamlineFiles)
-            {
-                string src = Path.Combine(dlg.SelectedPath, f);
-                if (!File.Exists(src)) { notFound.Add(f); continue; }
-                // a check against picking the wrong files, not a trust decision (see AddDlss): NVIDIA's certificate name
-                string signer;
-#pragma warning disable SYSLIB0057
-                try { signer = System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(src).Subject; }
-                catch { signer = ""; }
-#pragma warning restore SYSLIB0057
-                if (!signer.Contains("NVIDIA Corporation")) { notFound.Add(f + " (not signed by NVIDIA)"); continue; }
-                File.Copy(src, Path.Combine(dir, f), true);
-                copied++;
-            }
-            FgStatus();
-            settingsNote.Text = $"Copied {copied} Streamline file(s)." + (notFound.Count > 0 ? " Not in that folder: " + string.Join(", ", notFound) + "." : "");
-        }
-        catch (Exception e) { settingsNote.Text = "Could not copy: " + e.Message; }
-    }
-
-    // NVIDIA's release DLL is fetched only when the player presses the button. It is not bundled with KarPur.
-    // Pin the version, size and SHA-256 together so a changed or incomplete download never replaces a working DLL.
-    const string DlssVersion = "310.9.16";
-    const string DlssUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/v310.9.16/lib/Windows_x86_64/rel/nvngx_dlss.dll";
-    const long DlssSize = 58956912;
-    const string DlssSha256 = "D00B5B0AB29C3CA101B70C3A5ECB3A01B7EF33766A3383A28A18623083E6123E";
-    bool dlssDownloading;
-
     string DlssPath() => Path.Combine(Path.GetDirectoryName(Builder.Exe(targetBox.Text))!, "nvngx_dlss.dll");
 
     void DlssStatus()
     {
-        if (dlssDownloading) return;
+        if (dlssDownloading || frameGenDownloading) return;
         if (targetBox.Text == "" || !File.Exists(Builder.Exe(targetBox.Text))) { dlssNote.Text = ""; return; }
         if (Value(antiAliasing) == "2")
         {
@@ -1268,56 +1241,44 @@ partial class MainForm : Form
 
     async Task DownloadDlss()
     {
-        if (dlssDownloading || targetBox.Text == "" || !File.Exists(Builder.Exe(targetBox.Text))) return;
-        string destination = DlssPath();
-        var existing = File.Exists(destination) ? FileVersionInfo.GetVersionInfo(destination) : null;
-        if (existing != null && new Version(existing.FileMajorPart, existing.FileMinorPart, existing.FileBuildPart, existing.FilePrivatePart)
-            > new Version(310, 9, 16, 0))
-        {
-            dlssNote.Text = "A newer DLSS version is already installed. Kept that file.";
-            return;
-        }
-        string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".download";
+        if (dlssDownloading || frameGenDownloading || targetBox.Text == "" || !File.Exists(Builder.Exe(targetBox.Text))) return;
+        if (!NvidiaLicenseDialog.ShowFor(this, "NVIDIA DLSS", DlssLicenses)) return;
         dlssDownloading = true;
-        addDlss.Enabled = false;
+        UpdateGpuLock();
         try
         {
-            dlssNote.Text = $"Downloading NVIDIA DLSS {DlssVersion} …";
-            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("KarPur-Launcher/" + Program.Version);
-            using var response = await http.GetAsync(DlssUrl, HttpCompletionOption.ResponseHeadersRead);
-            response.EnsureSuccessStatusCode();
-            await using var source = await response.Content.ReadAsStreamAsync();
-            await using var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1024 * 1024, true);
-            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            byte[] buffer = new byte[1024 * 1024];
-            long received = 0;
-            int shown = -5;
-            int count;
-            while ((count = await source.ReadAsync(buffer)) != 0)
-            {
-                received += count;
-                if (received > DlssSize) throw new InvalidDataException("NVIDIA's download is larger than expected.");
-                hash.AppendData(buffer, 0, count);
-                await output.WriteAsync(buffer.AsMemory(0, count));
-                int percent = (int)(received * 100 / DlssSize);
-                if (percent >= shown + 5) { dlssNote.Text = $"Downloading NVIDIA DLSS {DlssVersion}: {percent}%"; shown = percent; }
-            }
-            await output.FlushAsync();
-            if (received != DlssSize || !Convert.ToHexString(hash.GetHashAndReset()).Equals(DlssSha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("NVIDIA's download did not match its pinned size and SHA-256. The existing DLL was kept.");
-            output.Close();
-            File.Move(temporary, destination, true);
-            dlssDownloading = false;
+            string directory = Path.GetDirectoryName(Builder.Exe(targetBox.Text))!;
+            string result = await NvidiaRuntimeInstaller.InstallDlssAsync(directory, message => dlssNote.Text = message);
             DlssStatus();
             FgStatus();
-            settingsNote.Text = $"NVIDIA DLSS {DlssVersion} is ready. Choose DLAA or DLSS above and save settings to use it.";
+            settingsNote.Text = result + " Choose DLAA or DLSS above and save settings to use it.";
         }
-        catch (Exception e) { dlssNote.Text = "Could not download DLSS: " + e.Message; }
+        catch (Exception e) { dlssNote.Text = "NVIDIA DLSS operation failed: " + e.Message; }
         finally
         {
-            try { if (File.Exists(temporary)) File.Delete(temporary); } catch { }
             dlssDownloading = false;
+            UpdateGpuLock();
+        }
+    }
+
+    async Task DownloadFrameGeneration()
+    {
+        if (dlssDownloading || frameGenDownloading || targetBox.Text == "" || !File.Exists(Builder.Exe(targetBox.Text))) return;
+        if (!NvidiaLicenseDialog.ShowFor(this, "NVIDIA DLSS Frame Generation", FrameGenerationLicenses)) return;
+        frameGenDownloading = true;
+        UpdateGpuLock();
+        try
+        {
+            string directory = Path.GetDirectoryName(Builder.Exe(targetBox.Text))!;
+            string result = await NvidiaRuntimeInstaller.InstallFrameGenerationAsync(directory, message => fgNote.Text = message);
+            FgStatus();
+            DlssStatus();
+            settingsNote.Text = result + " Choose a frame-generation mode and save settings to use it.";
+        }
+        catch (Exception e) { fgNote.Text = "NVIDIA Frame Generation setup failed: " + e.Message; }
+        finally
+        {
+            frameGenDownloading = false;
             UpdateGpuLock();
         }
     }

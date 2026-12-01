@@ -64,6 +64,10 @@ Wenn du dein eigenes DLC im Setup angibst, wird es beim Bauen entpackt und beim 
 Jede Datei hat eine feste Prüfsumme. Eine veränderte Datei lehnt der Launcher ab.
 Die optionale NVIDIA-DLSS-DLL wird nur nach Klick auf den Button heruntergeladen und ebenfalls vor dem Einsetzen geprüft.
 
+## NVIDIA DLSS and Frame Generation downloads (Windows)
+
+In Settings, **Download NVIDIA FG files** replaces the old folder-picking step. After reviewing and accepting the linked NVIDIA licenses, the launcher downloads the official Streamline 2.14.16 package and, if needed, NVIDIA DLSS 310.9.16 directly from NVIDIA. The first download is about 320 MiB. The launcher verifies the archive, each installed DLL, and the license texts with pinned sizes and SHA-256 hashes. It extracts only the required runtime files, keeps their license texts beside `karpur.exe`, and removes the temporary archive. NVIDIA binaries are not bundled in the launcher or stored in the repository. Existing mismatched Streamline files are kept and reported instead of overwritten; a newer `nvngx_dlss.dll` is also preserved.
+
 ## Wenn etwas nicht klappt
 - Der Launcher nennt den Fehler. Das vollständige Protokoll steht in `KarPur\launcher.log` im Ziel-Ordner, die Ausgaben der Werkzeuge in `KarPur\build\setup.log`.
 - Hilft das nicht, probier **Repair**.
