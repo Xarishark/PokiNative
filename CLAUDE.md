@@ -8,6 +8,7 @@ Static recompilation of *Pokémon Scarlet & Violet* (Nintendo Switch, ARM64) int
 - Agents never see game files. Tools we write run on the maintainer's PC and print **reports** (versions, hashes, sizes, counts, addresses, symbol names, error messages) that the maintainer pastes back. Design every tool so that its output is useful as such a report and contains no game bytes or key values.
 - Agent sessions start without memory. Record decisions, findings and the next steps in `docs/progress.md` before ending a piece of work.
 - Document every change thoroughly: list the files changed, the behavior or rule changed, verification performed, any remaining limitation or follow-up, and the exact next step. Do not use vague summaries such as "fixed" or "updated" without evidence.
+- When work is ready for GitHub Desktop, always finish by providing a **GitHub Desktop Summary** and a **GitHub Desktop Description**. Include the changed files and a concise description of the behavior or rule changed, the verification performed, and the remaining limitation or next step when applicable.
 
 ## Game content boundary
 
