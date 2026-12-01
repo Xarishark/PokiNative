@@ -802,6 +802,11 @@ partial class MainForm : Form
         top.Controls.Add(installed);
         top.Controls.Add(row);
         top.Controls.Add(updateStatus);
+        if (Program.FromRecompLauncher)
+        {
+            checkUpdate.Visible = installUpdate.Visible = false;
+            updateStatus.Text = "RecompLauncher keeps PokiNative up to date.";
+        }
         var notesPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0), BackColor = Theme.Back };
         notesPanel.Controls.Add(notes);
         page.Controls.Add(notesPanel);
@@ -1366,6 +1371,7 @@ partial class MainForm : Form
 
     async Task CheckUpdate()
     {
+        if (Program.FromRecompLauncher) return;   // RecompLauncher installs the updates
         checkUpdate.Enabled = false;
         updateStatus.Text = "Checking …";
         try
@@ -1387,7 +1393,7 @@ partial class MainForm : Form
 
     async Task InstallUpdate()
     {
-        if (release == null) return;
+        if (release == null || Program.FromRecompLauncher) return;
         installUpdate.Enabled = checkUpdate.Enabled = false;
         updateStatus.Text = "Downloading …";
         try

@@ -1010,6 +1010,12 @@ sealed class MainWindow : Window
     }
     void UpdatePage()
     {
+        if (Program.FromRecompLauncher)
+        {
+            Page("Update", "Launcher updates", Card(Stack(Text("Installed launcher: " + Program.DisplayVersion, 20),
+                Text("RecompLauncher keeps PokiNative up to date.", 16, "#C1B7D1"))));
+            return;
+        }
         var result = Text("Checking GitHub for a Linux release …", 16, "#C1B7D1");
         var actions = new StackPanel { Spacing = 12 };
         Page("Update", "Launcher updates",
