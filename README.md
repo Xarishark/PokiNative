@@ -74,7 +74,7 @@ You also need **`prod.keys`** from the same console.
 | | |
 |---|---|
 | **System** | Windows 10 or 11, 64-bit; experimental x86-64 Linux with glibc 2.38 or newer |
-| **Graphics card** | Vulkan 1.3 with a current driver. DLSS, DLAA and Frame Generation need an NVIDIA RTX card |
+| **Graphics card** | Vulkan 1.3 with a current driver. DLSS, DLAA works on RTX 30 series and Frame Generation requires an RTX 40-series or newer GPU. RTX 50-series is required for 3×/4× modes. |
 | **Processor** | 64-bit x86 with AVX2 (most CPUs from 2015 on). Older CPUs get a build of their own automatically; how well the game runs on them is still being tested: reports are very welcome |
 | **Memory** | 16 GB RAM recommended |
 | **Disk** | About **30 GB free** while building; about 13 GB stay in use afterwards |
