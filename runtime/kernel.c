@@ -327,6 +327,7 @@ static int core_lazy(void) {
     return g_core_lazy;
 }
 
+static void pc_sampler(void *arg);
 static void diag_init(void);
 static void ap_init(void);
 
@@ -690,6 +691,84 @@ static void diag_init(void) {
     if (g_diag) {
         kern_host_track = 1;
         rt_log("core-diag: on (TOTK_CORE_DIAG)");
+    }
+    if (rt_trace & RT_TRACE_SCHED) plat_thread_spawn(pc_sampler, NULL, "pc-sampler", 0);
+}
+
+// ---- TOTK_TRACE=sched: where the presenting thread's lifted code runs. A thread of its own samples the render
+// thread's current guest pc about 50 times a second into a histogram; windows in which the thread waits are not
+// counted (the waits have their own accounting). The report at exit names the hottest addresses through the map
+// (ldr_describe) - the stall attributions showed the render thread executing guest code, and this says where.
+#define PC_SLOTS 4096
+typedef struct { uint64_t pc, n; } PcSample;
+static PcSample g_pc_samples[PC_SLOTS];
+static uint64_t g_pc_n, g_pc_blocked, g_pc_start;
+
+static void pc_sample_add(uint64_t pc) {
+    uint32_t i = (uint32_t)(((pc >> 2) * 0x9E3779B97F4A7C15ull) >> 40) & (PC_SLOTS - 1);
+    for (uint32_t probe = 0; probe < PC_SLOTS; probe++, i = (i + 1) & (PC_SLOTS - 1)) {
+        if (!g_pc_samples[i].pc) {
+            g_pc_samples[i] = (PcSample){pc, 1};
+            return;
+        }
+        if (g_pc_samples[i].pc == pc) {
+            g_pc_samples[i].n++;
+            return;
+        }
+    }
+    uint32_t floor = 0;   // full: the rarest entry gives way, the histogram stays representative of the hot code
+    for (uint32_t k = 1; k < PC_SLOTS; k++)
+        if (g_pc_samples[k].n < g_pc_samples[floor].n) floor = k;
+    g_pc_samples[floor] = (PcSample){pc, 1};
+}
+
+static void pc_sampler(void *arg) {
+    (void)arg;
+    g_pc_start = kern_now_ns();
+    for (;;) {
+        if (!(rt_trace & RT_TRACE_SCHED)) return;
+        plat_sleep_ms(20);
+        lock();
+        RtThread *t = g_render;
+        if (t && t->cur) {
+            if (t->wkind == W_NONE) {
+                pc_sample_add(t->cur->pc);
+                g_pc_n++;
+            } else {
+                g_pc_blocked++;
+            }
+        }
+        unlock();
+    }
+}
+
+static int pc_by_n(const void *a, const void *b) {
+    uint64_t x = ((const PcSample *)a)->n, y = ((const PcSample *)b)->n;
+    return x < y ? 1 : x > y ? -1 : 0;
+}
+
+// The exit report: the hottest pcs of the presenting thread, named through the map. The histogram has a single
+// writer (the sampler), so the copy under the lock is consistent.
+void kern_pc_report(void) {
+    if (!(rt_trace & RT_TRACE_SCHED)) return;
+    lock();
+    PcSample s[PC_SLOTS];
+    int n = 0;
+    for (int i = 0; i < PC_SLOTS; i++)
+        if (g_pc_samples[i].pc) s[n++] = g_pc_samples[i];
+    uint64_t total = g_pc_n, blocked = g_pc_blocked, span = g_pc_start ? kern_now_ns() - g_pc_start : 0;
+    unlock();
+    if (!n) {
+        rt_log("pc-samples: none (the presenting thread had not started or stayed blocked)");
+        return;
+    }
+    qsort(s, n, sizeof *s, pc_by_n);
+    rt_log("pc-samples: %llu of the presenting thread over %.1f s (%llu samples while blocked, not counted); the "
+           "hottest lifted code:",
+           (unsigned long long)total, span / 1e9, (unsigned long long)blocked);
+    for (int i = 0; i < n && i < 8; i++) {
+        char d[96];
+        rt_log("  %5.1f%%  %s", 100.0 * s[i].n / total, ldr_describe(s[i].pc, d, sizeof d));
     }
 }
 
