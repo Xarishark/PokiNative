@@ -814,11 +814,24 @@ static void tab_graphics(float scale) {
     opt_choice("TOTK_ASPECT", UI_MENU_ASPECT, aspect, 2, UI_MENU_ASPECT_DESC);
     static const UiTextId on_off[] = {UI_MENU_OFF, UI_MENU_ON};
     if (opt_choice("TOTK_DLAA", UI_MENU_DLAA, on_off, 2, UI_MENU_DLAA_DESC)) {
-        if (cfg_bool("TOTK_DLAA") && !cfg_from_env("TOTK_FSR2")) cfg_set("TOTK_FSR2", "0");
+        if (cfg_bool("TOTK_DLAA")) {
+            if (!cfg_from_env("TOTK_FSR2")) cfg_set("TOTK_FSR2", "0");
+            if (!cfg_from_env("TOTK_FSR3")) cfg_set("TOTK_FSR3", "0");
+        }
         opt_save_soon();
     }
     if (opt_choice("TOTK_FSR2", UI_MENU_FSR2, on_off, 2, UI_MENU_FSR2_DESC)) {
-        if (cfg_bool("TOTK_FSR2") && !cfg_from_env("TOTK_DLAA")) cfg_set("TOTK_DLAA", "0");
+        if (cfg_bool("TOTK_FSR2")) {
+            if (!cfg_from_env("TOTK_DLAA")) cfg_set("TOTK_DLAA", "0");
+            if (!cfg_from_env("TOTK_FSR3")) cfg_set("TOTK_FSR3", "0");
+        }
+        opt_save_soon();
+    }
+    if (opt_choice("TOTK_FSR3", UI_MENU_FSR3, on_off, 2, UI_MENU_FSR3_DESC)) {
+        if (cfg_bool("TOTK_FSR3")) {
+            if (!cfg_from_env("TOTK_DLAA")) cfg_set("TOTK_DLAA", "0");
+            if (!cfg_from_env("TOTK_FSR2")) cfg_set("TOTK_FSR2", "0");
+        }
         opt_save_soon();
     }
     static const char *const dlss_values[] = {"game", "window", "3840x2160"};
@@ -827,6 +840,7 @@ static void tab_graphics(float scale) {
     static const char *const fsr2_values[] = {"game", "window"};
     const char *fsr2_names[] = {menu_text(UI_MENU_OUTPUT_RES), menu_text(UI_MENU_WINDOW_SIZE)};
     opt_choice_list("TOTK_FSR2_OUT", UI_MENU_FSR2_OUT, fsr2_values, fsr2_names, 2, UI_MENU_FSR2_OUT_DESC);
+    opt_choice_list("TOTK_FSR3_OUT", UI_MENU_FSR3_OUT, fsr2_values, fsr2_names, 2, UI_MENU_FSR3_OUT_DESC);
     static const char *const preset_values[] = {"5", "11"};
     const char *preset_names[] = {menu_text(UI_MENU_DLSS_CNN), menu_text(UI_MENU_DLSS_TRANSFORMER)};
     opt_choice_list("TOTK_DLAA_PRESET", UI_MENU_DLAA_PRESET, preset_values, preset_names, 2,

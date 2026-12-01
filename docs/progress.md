@@ -1,5 +1,32 @@
 # Progress
 
+## Integrating FSR 3.1.4 upscaling (2026-12-01)
+
+- Added the AMD FidelityFX SDK v1.1.4 source snapshot and generated Vulkan shader headers, pinned to `c6efa6bf7f2027b3ec94f28578bb5965eabb9e55`. The opt-in FSR 3.1.4 temporal upscaler is connected to the existing resolve/presentation path; FSR 2.2.1 remains the fallback if FSR 3 setup or dispatch fails. The in-game menu exposes the test setting and states that frame generation is not included yet.
+- Resolved the FSR 2/FSR 3 Vulkan-backend symbol collisions by making FSR 2's internal backend helpers translation-unit-local and giving its device/command-list adapter functions FSR 2-specific names. Replaced the FSR 3 assertion formatter's `sprintf_s` calls with bounded `snprintf` calls to avoid a second set of duplicate MinGW secure-CRT definitions.
+- Changed files: `runtime/vk_fsr3.h`, `runtime/vk_fsr3.cpp`, `runtime/vk_taa.c`, `runtime/vk_device.c`, `runtime/cfg.c`, `runtime/ui/menu.cpp`, `runtime/ui_text.h`, `runtime/ui_text.c`, `runtime/vk_fsr2.cpp`, `runtime/third_party/fsr2/vk/ffx_fsr2_vk.h`, `runtime/third_party/fsr2/vk/ffx_fsr2_vk.cpp`, `runtime/third_party/fsr3/`, `tools/build_game.py`, `THIRD_PARTY_NOTICES.md`, `docs/roadmap.md`, and `docs/progress.md`.
+- Verification: all 14 FSR 2/FSR 3 integration and SDK translation units compiled with the available Clang/MinGW toolchain. A combined LLD DLL link probe passed without duplicate-symbol errors; unresolved application, Vulkan and C-runtime symbols were explicitly allowed because this probe omits the full game/runtime link inputs, so it is not a successful production link. A broader runtime-library build using synthetic non-game metadata stopped when `runtime/boot.c` required the generated `layout.h`; no real ExeFS or generated game files were used. `python tools/check_content.py` and `git diff --check` passed.
+- Limitations: no complete Windows or Linux game build, runtime link, or Steam Deck gameplay test has succeeded yet. The FSR 3 path still lacks Linux frame-interpolation presentation, pacing and synchronization; frame generation is not implemented. No game files were accessed.
+- Next: run the actual Linux runtime build and resolve any remaining compile/link issues; then test FSR 3 upscaling on Steam Deck before starting portable frame-interpolation presentation work.
+
+## Checking FSR 3.1.4 shader-generation tools (2026-12-01)
+
+- With the maintainer's approval, downloaded AMD's official FidelityFX SDK v1.1.4 minimal package (470,858,939 bytes) and inspected its ZIP directory. It contains the shader-compiler source and a prebuilt GLSL compiler, but no prebuilt `ffx_sc.exe` and no generated FSR 3 shader-permutation headers.
+- The elevated ATL install log ended with a generic channel-sync/installer error, but the component is present: `atlcomcli.h` exists under the Visual Studio 18 MSVC 14.52.37025 ATL include directory, and `vswhere` reports `Microsoft.VisualStudio.Component.VC.ATL`. Do not repeat the install unless that verification changes.
+- Built AMD's `FidelityFX_SC.exe` successfully with Visual Studio 18, CMake 3.30.5 and Ninja. The upstream compiler emitted conversion/deprecation warnings but linked successfully. Local CMake path adjustments were used only inside the ignored AMD reference checkout and have been restored.
+- Generated the Vulkan shader headers for all 10 FSR 3.1.4 upscaler passes and 11 frame-interpolation passes, including wave32, wave64, 16-bit and wave64/16-bit variants. The 84 compiler invocations produced 84 permutation headers and 308 total `.h` files (23,264,662 bytes); every quoted header include resolved. At the time of this entry, outputs remained in the ignored `refs/FidelityFX-SDK-v1.1.4/build-ffx-sc-ninja3/generated-fsr3-vk-complete/` directory for integration. These are AMD SDK shader assets, not game-derived generated code, so do not add the repository's `GENERATED_MARKER`.
+- No runtime, launcher, or third-party source files changed; no game files were accessed. FSR 3 is not integrated or gameplay-tested.
+- Next: vendor only the required MIT-licensed FSR 3.1.4 upscaler/frame-interpolation sources and generated headers, retain FSR 2.2.1 as a fallback, and implement a Linux-portable presentation/pacing path before Steam Deck frame-generation testing.
+
+## Selecting the Steam Deck FSR implementation (2026-12-01)
+
+- The Steam Deck's RDNA 2 Vulkan GPU is a better first target for source-available AMD FSR 3 than the current FSR SDK 2.4 signed-runtime path. AMD's FidelityFX SDK v1.1.4 tag (`c6efa6bf7f2027b3ec94f28578bb5965eabb9e55`) contains MIT-licensed FSR 3.1.4 upscaling and analytical frame-interpolation sources with Vulkan support. FSR 3.1.5 belongs to the later SDK 2.0 line; do not treat it as the v1.1.4 source snapshot.
+- KarPur requests Vulkan 1.3, so its API baseline is sufficient for the upstream Vulkan backend. This is a hardware/API compatibility target, not a confirmed Steam Deck gameplay result; Linux runtime and visual quality still require maintainer testing.
+- The upstream Vulkan frame-interpolation swapchain implementation is not Linux-ready as-is: it includes `Windows.h` and uses Win32 threads, events, and timing. Steam Deck frame generation therefore needs a portable presentation/pacing integration, not just enabling the AMD effect. Keep the existing FSR 2.2.1 path available until the new upscaler is verified.
+- Changed files: [docs/progress.md](progress.md).
+- Verification: checked AMD's official FSR 3 documentation and the v1.1.4 source tag/license, inspected the Vulkan upscaler and frame-interpolation sources, and confirmed the runtime's Vulkan 1.3 requirement. No runtime code or shader files changed; no game files were accessed.
+- Next: vendor only the required MIT-licensed FSR 3.1.4 sources and generated Vulkan shaders, integrate the upscaler while retaining FSR 2 as fallback, then port the frame-interpolation presentation/pacing path for native Linux and validate it on Steam Deck gameplay.
+
 ## Downloading official NVIDIA DLSS Frame Generation files (2026-12-01)
 
 - Replaced the Windows Settings button that asked players to browse for Streamline DLLs with **Download NVIDIA FG files**. Before any download, the launcher opens the pinned NVIDIA license links and requires an explicit checkbox accepting the terms and confirming legal age or guardian consent. The existing DLSS download has the same acceptance step.

@@ -85,11 +85,15 @@ static const char *const text_en[UI_TEXT_COUNT] = {
         "at the selected output size. Needs an RTX GPU and NVIDIA's nvngx_dlss.dll; has no effect if either is missing.",
     [UI_MENU_FSR2] = "AMD FSR 2", [UI_MENU_FSR2_DESC] = "Temporal upscaling for compatible AMD, NVIDIA and Intel GPUs. "
         "Turn this off to use the game's own image reconstruction or DLAA / DLSS.",
+    [UI_MENU_FSR3] = "AMD FSR 3.1.4", [UI_MENU_FSR3_DESC] = "Experimental Vulkan temporal upscaling. This test build "
+        "does not include frame generation yet; moving-object motion vectors are limited.",
     [UI_MENU_DLSS_OUT] = "DLSS output", [UI_MENU_DLSS_OUT_DESC] = "Game resolution uses DLAA; Window size upscales "
         "with DLSS; 4K renders above the window size and costs more GPU time and video memory. Frame generation forces "
         "the window size.",
     [UI_MENU_FSR2_OUT] = "FSR 2 output", [UI_MENU_FSR2_OUT_DESC] = "Choose the game resolution or the window size for "
         "AMD FSR 2.",
+    [UI_MENU_FSR3_OUT] = "FSR 3 output", [UI_MENU_FSR3_OUT_DESC] = "Choose the game resolution or the window size for "
+        "AMD FSR 3.1.4.",
     [UI_MENU_DLAA_PRESET] = "DLSS model", [UI_MENU_DLAA_PRESET_DESC] = "CNN is steadier; Transformer is sharper but "
         "can smear motion. Takes effect after a restart.",
     [UI_MENU_DLSS_CNN] = "CNN (steady)", [UI_MENU_DLSS_TRANSFORMER] = "Transformer (sharper)",
@@ -433,10 +437,13 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
         "в выбранном разрешении вывода. Нужны видеокарта RTX и nvngx_dlss.dll от NVIDIA; без них функция не работает.",
     [UI_MENU_FSR2] = "AMD FSR 2", [UI_MENU_FSR2_DESC] = "Временное масштабирование для совместимых видеокарт AMD, "
         "NVIDIA и Intel. Выключите, чтобы использовать обработку изображения игры или DLAA / DLSS.",
+    [UI_MENU_FSR3] = "AMD FSR 3.1.4", [UI_MENU_FSR3_DESC] = "Экспериментальное временное масштабирование Vulkan. "
+        "В этой тестовой сборке генерации кадров пока нет; векторы движения объектов ограничены.",
     [UI_MENU_DLSS_OUT] = "Вывод DLSS", [UI_MENU_DLSS_OUT_DESC] = "Разрешение игры использует DLAA; размер окна — "
         "DLSS; 4K рисует изображение выше размера окна и требует больше времени GPU и видеопамяти. Генерация кадров "
         "всегда использует размер окна.",
     [UI_MENU_FSR2_OUT] = "Вывод FSR 2", [UI_MENU_FSR2_OUT_DESC] = "Разрешение игры или размер окна для AMD FSR 2.",
+    [UI_MENU_FSR3_OUT] = "Вывод FSR 3", [UI_MENU_FSR3_OUT_DESC] = "Разрешение игры или размер окна для AMD FSR 3.1.4.",
     [UI_MENU_DLAA_PRESET] = "Модель DLSS", [UI_MENU_DLAA_PRESET_DESC] = "CNN стабильнее; Transformer резче, но может "
         "размазывать движение. Действует после перезапуска.",
     [UI_MENU_DLSS_CNN] = "CNN (стабильная)", [UI_MENU_DLSS_TRANSFORMER] = "Transformer (резче)",

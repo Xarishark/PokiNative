@@ -72,6 +72,7 @@ SDL3_DLLS = [UCRT / 'SDL3.dll', UCRT / 'libiconv-2.dll', UCRT / 'libopus-0.dll']
 GEN_FLAGS = ['-O1', '-fno-strict-aliasing', '-w', '-fvisibility=hidden',
              '-march=x86-64-v3']
 RT_FLAGS = ['-O2', '-g', '-Wall', '-fno-strict-aliasing', '-march=x86-64-v3']
+RT_FLAGS += ['-DFFX_FSR3UPSCALER', '-DFFX_FI']
 if WIN:
     # _WIN32_WINNT: Windows 10, the port's minimum. MSYS2's headers default to it, llvm-mingw's (the release toolchain)
     # to Windows 7, which hides the per-monitor DPI functions gfx_window_win.c and dpi_probe_win.c call.
@@ -247,7 +248,21 @@ def runtime_sources(skip=()):
     sources = [p for pat in pats for p in RUNTIME.glob(pat) if p.name not in skip and not other_os(p.name)]
     # AMD FSR 2.2's MIT core and Vulkan backend. Its shaders are embedded as precompiled SPIR-V.
     fsr2 = RUNTIME / 'third_party' / 'fsr2'
-    sources += [fsr2 / 'ffx_fsr2.cpp', fsr2 / 'ffx_assert.cpp', fsr2 / 'vk' / 'ffx_fsr2_vk.cpp']
+    sources += [fsr2 / 'ffx_fsr2.cpp', fsr2 / 'vk' / 'ffx_fsr2_vk.cpp']
+    # AMD FSR 3.1.4 upscaler and frame-interpolation effects, their Vulkan backend and generated SPIR-V accessors.
+    fsr3 = RUNTIME / 'third_party' / 'fsr3'
+    sources += [
+        fsr3 / 'src' / 'shared' / 'ffx_assert.cpp',
+        fsr3 / 'src' / 'shared' / 'ffx_breadcrumbs_list.cpp',
+        fsr3 / 'src' / 'shared' / 'ffx_message.cpp',
+        fsr3 / 'src' / 'shared' / 'ffx_object_management.cpp',
+        fsr3 / 'src' / 'backends' / 'shared' / 'ffx_shader_blobs.cpp',
+        fsr3 / 'src' / 'backends' / 'shared' / 'blob_accessors' / 'ffx_fsr3upscaler_shaderblobs.cpp',
+        fsr3 / 'src' / 'backends' / 'shared' / 'blob_accessors' / 'ffx_frameinterpolation_shaderblobs.cpp',
+        fsr3 / 'src' / 'backends' / 'vk' / 'ffx_vk.cpp',
+        fsr3 / 'src' / 'components' / 'fsr3upscaler' / 'ffx_fsr3upscaler.cpp',
+        fsr3 / 'src' / 'components' / 'frameinterpolation' / 'ffx_frameinterpolation.cpp',
+    ]
     return sorted(sources)
 
 
@@ -348,7 +363,11 @@ def ninja_file(gen, out, mods, pool_depth, skip=(), prebuilt=False, runtime_lib=
     inc = f'-I {cmd_path(RUNTIME)} -I {cmd_path(gen)}'
     vma = f'{cmd_path(DEPS / "include")} -I {cmd_path(DEPS / "include" / "vma")}' if DEPS else cmd_path(vma_include())
     imgui = cmd_path(RUNTIME / 'third_party' / 'imgui')
-    rt_inc = f'{inc} -I {cmd_path(out)} -I {vma} -I {imgui}'   # romfs_config.h, vk_mem_alloc.h (+ deps headers), imgui.h
+    fsr3 = RUNTIME / 'third_party' / 'fsr3'
+    fsr3_inc = ' '.join(f'-I {cmd_path(fsr3 / p)}' for p in (
+        'include', 'src/shared', 'src/backends/shared', 'src/backends/shared/blob_accessors',
+        'src/components', 'generated'))
+    rt_inc = f'{inc} -I {cmd_path(out)} -I {vma} -I {imgui} {fsr3_inc}'   # runtime and AMD FSR headers
     libs = [f'-L {cmd_path(DEPS / "lib")}'] + (LLVM_LINK_LIBS if WIN else LINK_LIBS) if DEPS else LINK_LIBS
     # A compiler cache (sccache) may front clang: every lift rewrites the generated chunks with the same contents, so
     # the cached objects save the compile step on the next build.

@@ -75,7 +75,7 @@ bool vk_fsr2_record(VkPhysicalDevice phys, VkDevice dev, VkCommandBuffer cmd, co
         d.flags = (f->depth_inv ? FFX_FSR2_ENABLE_DEPTH_INVERTED : 0) | FFX_FSR2_ENABLE_DEPTH_INFINITE;
         d.maxRenderSize = {f->w, f->h};
         d.displaySize = {f->ow, f->oh};
-        d.device = ffxGetDeviceVK(dev);
+        d.device = ffxFsr2GetDeviceVK(dev);
         d.fpMessage = message;
         FfxErrorCode e = ffxFsr2ContextCreate(&ctx, &d);
         if (e != FFX_OK) { LOG("[fsr2] context failed: %d\n", (int)e); return false; }
@@ -83,7 +83,7 @@ bool vk_fsr2_record(VkPhysicalDevice phys, VkDevice dev, VkCommandBuffer cmd, co
         LOG("[fsr2] context %ux%u -> %ux%u\n", f->w, f->h, f->ow, f->oh);
     }
     FfxFsr2DispatchDescription d = {};
-    d.commandList = ffxGetCommandListVK(cmd);
+    d.commandList = ffxFsr2GetCommandListVK(cmd);
     d.color = ffxGetTextureResourceVK(&ctx, f->color, f->color_view, f->w, f->h, f->color_format, L"FSR2_InputColor");
     d.depth = ffxGetTextureResourceVK(&ctx, f->depth, f->depth_view, f->w, f->h, f->depth_format, L"FSR2_InputDepth");
     d.motionVectors = ffxGetTextureResourceVK(&ctx, f->mv, f->mv_view, f->w, f->h, VK_FORMAT_R16G16_SFLOAT, L"FSR2_InputMotionVectors");
