@@ -40,7 +40,7 @@ The installation folder needs at least 30 GB of free space. The game, generated 
 
 After a successful build, **Play** starts `build/game/karpur`. The launcher also places a runnable `KarPur-Linux-Launcher.AppImage` in the installation folder and creates application-menu and desktop shortcuts. To use an existing Linux installation, select its project folder in **Setup**. It must have the same `build/game` and `build/profile` structure.
 
-After installation, **Setup > Clean setup files** can remove the generated C, compiler/toolchain copies, and build-only source and intermediate files. It keeps the executable and libraries, extracted game data, settings, saves, and shader caches. A later repair or update regenerates the removed build files and takes longer. The launcher package contains the build tools, so this can be done offline while that launcher is available; downloading the launcher again requires Internet access.
+After installation, **Setup > Clean setup files** can remove the generated C, compiler/toolchain copies, and build-only source and intermediate files. It keeps the shader translator, executable and libraries, extracted game data, settings, saves, and shader caches. A later repair or update regenerates the removed build files and takes longer. The launcher package contains the build tools, so this can be done offline while that launcher is available; downloading the launcher again requires Internet access.
 
 ## RecompLauncher
 

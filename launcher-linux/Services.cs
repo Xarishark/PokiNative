@@ -337,7 +337,7 @@ static class Install
 
         string[] directories =
         [
-            "generated", "build/lift", "build/xlate", "build/zig-cache", "build/game/obj",
+            "generated", "build/lift", "build/zig-cache", "build/game/obj",
             "game/tmp", "game/tmp-icon", "recomp", "runtime", "tools", "toolchain", "docs",
         ];
         string[] files =

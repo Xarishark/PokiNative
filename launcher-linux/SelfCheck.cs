@@ -115,6 +115,7 @@ static class SelfCheck
             WriteCleanupFile("build/game/libSDL3.so.0", "synthetic runtime library");
             WriteCleanupFile("build/game/shader-prepared.bin", "synthetic shader cache");
             WriteCleanupFile("build/game/karpur.ini", "synthetic settings");
+            WriteCleanupFile("build/xlate/totk_xlate", "synthetic shader translator");
             WriteCleanupFile("KarPur-Linux-Launcher.AppImage", "synthetic launcher");
             WriteCleanupFile("build/setup_state.json", "synthetic setup state");
             WriteCleanupFile("build/profile/save/user/main", "synthetic save");
@@ -143,6 +144,7 @@ static class SelfCheck
                 File.Exists(Path.Combine(cleanupRoot, "build", "game", "libSDL3.so.0")) &&
                 File.Exists(Path.Combine(cleanupRoot, "build", "game", "shader-prepared.bin")) &&
                 File.Exists(Path.Combine(cleanupRoot, "build", "game", "karpur.ini")) &&
+                File.Exists(Path.Combine(cleanupRoot, "build", "xlate", "totk_xlate")) &&
                 File.Exists(Path.Combine(cleanupRoot, "KarPur-Linux-Launcher.AppImage")) &&
                 File.Exists(Path.Combine(cleanupRoot, "build", "setup_state.json")) &&
                 File.Exists(Path.Combine(cleanupRoot, "build", "profile", "save", "user", "main")) &&

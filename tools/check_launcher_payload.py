@@ -79,6 +79,7 @@ CleanupPut("build/game/karpur.exe", "synthetic game");
 CleanupPut("build/game/romfs-index.bin", "synthetic index");
 CleanupPut("build/game/shader-prepared.bin", "synthetic shader cache");
 CleanupPut("build/game/karpur.ini", "synthetic settings");
+CleanupPut("build/xlate/totk_xlate.exe", "synthetic shader translator");
 CleanupPut("build/setup_state.json", "synthetic setup state");
 CleanupPut("build/profile/save/user/main", "synthetic save");
 CleanupPut("generated/main/main_0000.c", "synthetic generated source");
@@ -97,6 +98,8 @@ Check(!Directory.Exists(Path.Combine(cleanupRoot, "generated")) &&
       !Directory.Exists(Path.Combine(cleanupRoot, "tools")) &&
       !Directory.Exists(Path.Combine(cleanupRoot, "python")),
       "Windows cleanup removes generated code, intermediates, tools and Python");
+Check(File.Exists(Path.Combine(cleanupRoot, "build", "xlate", "totk_xlate.exe")),
+      "Windows cleanup preserves the shader translator");
 Check(File.Exists(Path.Combine(cleanupRoot, "build", "game", "karpur.exe")) &&
       File.Exists(Path.Combine(cleanupRoot, "build", "game", "romfs-index.bin")) &&
       File.Exists(Path.Combine(cleanupRoot, "build", "game", "shader-prepared.bin")) &&
