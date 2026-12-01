@@ -26,6 +26,9 @@ static class Program
         }
     }
 
+    // RecompLauncher sets RECOMPLAUNCHER=1 for every program it starts. It installs and updates PokiNative itself, so
+    // the launcher's own update check and install stay off then: a replaced launcher would break its version tracking.
+    public static bool FromRecompLauncher => Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1";
     public static string? PreviewColour;
     public static bool DesignCheck;   // --shot: a picture of the window only, nothing else runs
     // A preview built inside the checkout starts its existing local game by default. This only chooses the initial

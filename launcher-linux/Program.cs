@@ -21,6 +21,9 @@ static class Program
     public static string GameBuildRevision =>
         string.IsNullOrWhiteSpace(SourceRevision) ? Version : $"{Version}+{SourceRevision}";
     public static string BuildRevision => Version;
+    // RecompLauncher sets RECOMPLAUNCHER=1 for every program it starts. It installs and updates PokiNative itself, so
+    // the launcher's own update check and download stay off then: a downloaded AppImage would break its version tracking.
+    public static bool FromRecompLauncher => Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1";
     [STAThread]
     public static int Main(string[] args)
     {
