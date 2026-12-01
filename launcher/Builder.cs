@@ -86,8 +86,10 @@ class Builder
             WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
             CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
         };
-        foreach (var a in new[] { Path.Combine(root, "tools", "setup_build.py"), "--base", inp.Base, "--update", inp.Update,
-                                  "--keys", inp.Keys })
+        var arguments = new List<string> { Path.Combine(root, "tools", "setup_build.py"), "--base", inp.Base };
+        if (inp.Update != "") arguments.AddRange(["--update", inp.Update]);
+        arguments.AddRange(["--keys", inp.Keys]);
+        foreach (var a in arguments)
             psi.ArgumentList.Add(a);
         if (inp.Dlc != "") { psi.ArgumentList.Add("--dlc"); psi.ArgumentList.Add(inp.Dlc); }
         // the shared fonts from the console's system files: a base game as NSP, or an XCI converted from one (issue #18)

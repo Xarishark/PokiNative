@@ -279,7 +279,9 @@ static class Install
         progress?.Invoke(0.05, "Setting up the build");
         string python = Python(root);
         if (!File.Exists(python)) throw new IOException("Bundled Linux Python is missing.");
-        var arguments = new List<string> { "tools/setup_build.py", "--base", input.Base, "--update", input.Update, "--keys", input.Keys, "--keep" };
+        var arguments = new List<string> { "tools/setup_build.py", "--base", input.Base };
+        if (input.Update.Length > 0) arguments.AddRange(["--update", input.Update]);
+        arguments.AddRange(["--keys", input.Keys, "--keep"]);
         if (input.Firmware.Length > 0) arguments.AddRange(["--firmware", input.Firmware]);
         if (input.Dlc.Length > 0) arguments.AddRange(["--dlc", input.Dlc]);
         using var writer = new StreamWriter(Path.Combine(root, "launcher-linux.log"), append: true) { AutoFlush = true };

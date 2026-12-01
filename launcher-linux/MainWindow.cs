@@ -168,8 +168,10 @@ sealed class MainWindow : Window
         {
             if (!File.Exists(Install.Game(state.Target)) ||
                 Install.BuiltWith(state.Target) == Program.GameBuildRevision) return;
-            if (!File.Exists(state.Base) || !File.Exists(state.Update) || !File.Exists(state.Keys) ||
-                (Path.GetExtension(state.Base).Equals(".nsp", StringComparison.OrdinalIgnoreCase) &&
+            string extension = Path.GetExtension(state.Base);
+            bool nup = extension.Equals(".nup", StringComparison.OrdinalIgnoreCase);
+            if (!File.Exists(state.Base) || (!nup && !File.Exists(state.Update)) || !File.Exists(state.Keys) ||
+                ((nup || extension.Equals(".nsp", StringComparison.OrdinalIgnoreCase)) &&
                  !Directory.Exists(state.Firmware)))
             {
                 Setup();
@@ -626,10 +628,10 @@ sealed class MainWindow : Window
         {
             Card(Stack(Text("Installation folder", 20), Pick("target", "Folder for PokiNative", state.Target, true, v => state.Target = v))),
             Card(Stack(Text("Your game files", 20),
-                Pick("base", "Base game (.xci or .nsp)", state.Base, false, v => state.Base = v, "xci", "nsp"),
-                Pick("update", "Update (.nsp)", state.Update, false, v => state.Update = v, "nsp"),
+                Pick("base", "Base game (.xci, .nsp, or .nup)", state.Base, false, v => state.Base = v, "xci", "nsp", "nup"),
+                Pick("update", "Update (.nsp; required unless using .nup)", state.Update, false, v => state.Update = v, "nsp"),
                 Pick("keys", "Your console's prod.keys", state.Keys, false, v => state.Keys = v, "keys"),
-                Pick("firmware", "Firmware folder (NSP or converted XCI)", state.Firmware, true, v => state.Firmware = v),
+                Pick("firmware", "Firmware folder (required for NSP or NUP)", state.Firmware, true, v => state.Firmware = v),
                 Pick("dlc", "DLC (.nsp, optional)", state.Dlc, false, v => state.Dlc = v, "nsp"))),
             Card(Stack(Text("Ready to build", 20),
                 Text("The AppImage includes the compiler, Python, and required development files. Select your own game files and allow at least 30 GB of free disk space. The first build can take a while.", 14, "#C1B7D1"))),
@@ -689,11 +691,16 @@ sealed class MainWindow : Window
             state.Firmware = inputs["firmware"].Text?.Trim() ?? "";
             state.Dlc = inputs["dlc"].Text?.Trim() ?? "";
         }
-        if (!File.Exists(state.Base) || !File.Exists(state.Update) || !File.Exists(state.Keys))
-            throw new IOException("Select existing files for the base game, update, and prod.keys.");
-        if (Path.GetExtension(state.Base).Equals(".nsp", StringComparison.OrdinalIgnoreCase) &&
+        string baseExtension = Path.GetExtension(state.Base);
+        bool nup = baseExtension.Equals(".nup", StringComparison.OrdinalIgnoreCase);
+        bool nsp = baseExtension.Equals(".nsp", StringComparison.OrdinalIgnoreCase);
+        if (!File.Exists(state.Base) || (!nup && !File.Exists(state.Update)) || !File.Exists(state.Keys))
+            throw new IOException("Select the base game, its update unless it is a NUP package, and prod.keys.");
+        if (nup && state.Update.Length > 0)
+            throw new IOException("The NUP package already supplies the game update. Clear the separate update field.");
+        if ((nsp || nup) &&
             !Directory.Exists(state.Firmware))
-            throw new IOException("An NSP base game needs your console's firmware folder for shared fonts. Choose it in Setup.");
+            throw new IOException("An NSP or NUP base game needs your console's firmware folder for shared fonts. Choose it in Setup.");
         if (string.IsNullOrWhiteSpace(state.Target)) throw new IOException("Choose an installation folder.");
         state.Save();
         busy = true;

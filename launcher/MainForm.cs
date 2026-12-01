@@ -396,8 +396,8 @@ partial class MainForm : Form
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        FileRow(grid, "Base game (.xci or .nsp)", baseBox, () => PickFile(baseBox, "Base game (*.xci;*.nsp)|*.xci;*.nsp|XCI cartridge dump|*.xci|NSP base game (needs firmware)|*.nsp"));
-        FileRow(grid, "Update (.nsp)", updateBox, () => PickFile(updateBox, "Update as NSP|*.nsp"));
+        FileRow(grid, "Base game (.xci, .nsp, or .nup)", baseBox, () => PickFile(baseBox, "Base game (*.xci;*.nsp;*.nup)|*.xci;*.nsp;*.nup|XCI, NSP, or NUP game|*.xci;*.nsp;*.nup"));
+        FileRow(grid, "Update (.nsp; required unless using .nup)", updateBox, () => PickFile(updateBox, "Update as NSP|*.nsp"));
         FileRow(grid, "DLC (.nsp, optional)", dlcBox, () => PickFile(dlcBox, "DLC as NSP|*.nsp"));
         FileRow(grid, "prod.keys", keysBox, () => PickFile(keysBox, "Keys|*.keys|All files|*.*"));
         // Optional: the console's system NCAs for the shared fonts, when the base game is an NSP or an XCI converted from
@@ -909,7 +909,7 @@ partial class MainForm : Form
         using var d = new FolderBrowserDialog
         {
             Description = "The folder with your console's system files (.nca), e.g. an emulator's nand\\system\\Contents\\registered. " +
-                          "Only needed when your base game is an .nsp or was converted from one.",
+                          "Required for .nsp or .nup base games; an XCI includes these shared fonts.",
             UseDescriptionForTitle = true,
         };
         if (Directory.Exists(firmwareBox.Text)) d.InitialDirectory = firmwareBox.Text;
@@ -926,16 +926,19 @@ partial class MainForm : Form
     // Messages for what the player can fix before anything runs.
     string? CheckInputs()
     {
-        if (!File.Exists(baseBox.Text)) return "Please choose your base game (.xci or .nsp).";
+        if (!File.Exists(baseBox.Text)) return "Please choose your base game (.xci, .nsp, or .nup).";
+        bool nup = baseBox.Text.EndsWith(".nup", StringComparison.OrdinalIgnoreCase);
         bool nsp = baseBox.Text.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase);
-        if (!baseBox.Text.EndsWith(".xci", StringComparison.OrdinalIgnoreCase) && !nsp)
-            return "The base game must be an .xci file (or an .nsp together with a firmware folder).";
+        bool xci = baseBox.Text.EndsWith(".xci", StringComparison.OrdinalIgnoreCase);
+        if (!nup && !nsp && !xci)
+            return "The base game must be an .xci, .nsp, or .nup file.";
         if (firmwareBox.Text != "" && !Directory.Exists(firmwareBox.Text))
-            return "The firmware folder was not found. Leave the field empty if your base game is a cartridge dump (.xci).";
-        if (nsp && firmwareBox.Text == "")
-            return "A base game as .nsp lacks the system fonts that a cartridge dump (.xci) carries. Choose the folder with your " +
-                   "console's system files (.nca) as \"Firmware folder\", or use an .xci.";
-        if (!File.Exists(updateBox.Text) || !updateBox.Text.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase))
+            return "The firmware folder was not found. Leave it empty for an XCI base game.";
+        if ((nsp || nup) && firmwareBox.Text == "")
+            return "An .nsp or .nup does not include the shared system fonts. Choose the folder with your console's system files (.nca).";
+        if (nup && updateBox.Text != "")
+            return "The NUP package already supplies the game update. Clear the separate update field.";
+        if (!nup && (!File.Exists(updateBox.Text) || !updateBox.Text.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase)))
             return "Please choose the update (.nsp).";
         if (dlcBox.Text != "" && (!File.Exists(dlcBox.Text) || !dlcBox.Text.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase)))
             return "The DLC file was not found or is not an .nsp. Leave the field empty if you have no DLC.";
