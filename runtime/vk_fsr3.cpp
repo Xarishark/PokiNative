@@ -81,17 +81,36 @@ void vk_fsr3_jitter(uint32_t index, uint32_t render_w, uint32_t out_w, float *jx
 }
 
 bool vk_fsr3_record(VkPhysicalDevice phys, VkDevice dev, VkCommandBuffer cmd, const VkFsr3Frame *f) {
+    static unsigned trace_calls;
+    unsigned trace_call = trace_calls < 8 ? ++trace_calls : 9;
+    bool trace = trace_call <= 8;
+    if (trace) LOG("[fsr3] resolve %u enter: %ux%u -> %ux%u\n", trace_call, f->w, f->h, f->ow, f->oh);
     bool sizes = f->w != cur_w || f->h != cur_h || f->ow != cur_ow || f->oh != cur_oh;
-    if (failed && !sizes) return false;
+    if (failed && !sizes) {
+        if (trace) LOG("[fsr3] resolve %u skipped: context setup previously failed\n", trace_call);
+        return false;
+    }
     if (!have || sizes) {
+        if (trace) LOG("[fsr3] resolve %u context reset begin\n", trace_call);
         vk_fsr3_destroy(dev);
         cur_w = f->w, cur_h = f->h, cur_ow = f->ow, cur_oh = f->oh;
         failed = true;
+        if (trace) LOG("[fsr3] resolve %u scratch size query begin\n", trace_call);
         size_t sz = ffxGetScratchMemorySizeVK(phys, 1);
+        if (trace) LOG("[fsr3] resolve %u scratch size: %zu\n", trace_call, sz);
         scratch = calloc(1, sz);
         VkDeviceContext vk = {dev, phys, vkGetDeviceProcAddr};
+        if (trace) LOG("[fsr3] resolve %u device handle query begin\n", trace_call);
         FfxDevice ffxDevice = ffxGetDeviceVK(&vk);
-        if (!scratch || ffxGetInterfaceVK(&backend, ffxDevice, scratch, sz, 1) != FFX_OK) {
+        if (trace) LOG("[fsr3] resolve %u device handle ready\n", trace_call);
+        if (!scratch) {
+            LOG("[fsr3] no Vulkan backend interface\n");
+            return false;
+        }
+        if (trace) LOG("[fsr3] resolve %u backend interface query begin\n", trace_call);
+        FfxErrorCode interface_result = ffxGetInterfaceVK(&backend, ffxDevice, scratch, sz, 1);
+        if (trace) LOG("[fsr3] resolve %u backend interface returned: %d\n", trace_call, (int)interface_result);
+        if (interface_result != FFX_OK) {
             LOG("[fsr3] no Vulkan backend interface\n");
             return false;
         }
@@ -102,7 +121,9 @@ bool vk_fsr3_record(VkPhysicalDevice phys, VkDevice dev, VkCommandBuffer cmd, co
         d.maxUpscaleSize = {f->ow, f->oh};
         d.fpMessage = message;
         d.backendInterface = backend;
+        if (trace) LOG("[fsr3] resolve %u context creation begin\n", trace_call);
         FfxErrorCode e = ffxFsr3UpscalerContextCreate(&ctx, &d);
+        if (trace) LOG("[fsr3] resolve %u context creation returned: %d\n", trace_call, (int)e);
         if (e != FFX_OK) {
             LOG("[fsr3] context creation failed: %d\n", (int)e);
             return false;
@@ -111,6 +132,7 @@ bool vk_fsr3_record(VkPhysicalDevice phys, VkDevice dev, VkCommandBuffer cmd, co
         LOG("[fsr3] context %ux%u -> %ux%u (FSR 3.1.4)\n", f->w, f->h, f->ow, f->oh);
     }
 
+    if (trace) LOG("[fsr3] resolve %u resource setup begin\n", trace_call);
     FfxFsr3UpscalerDispatchDescription d = {};
     d.commandList = ffxGetCommandListVK(cmd);
     d.color = resource(f->color, f->color_format, f->w, f->h,
@@ -138,11 +160,14 @@ bool vk_fsr3_record(VkPhysicalDevice phys, VkDevice dev, VkCommandBuffer cmd, co
     d.cameraFar = FLT_MAX;
     d.cameraFovAngleVertical = f->fov_y;
     d.viewSpaceToMetersFactor = 1;
+    if (trace) LOG("[fsr3] resolve %u resource setup complete; dispatch begin\n", trace_call);
     FfxErrorCode e = ffxFsr3UpscalerContextDispatch(&ctx, &d);
+    if (trace) LOG("[fsr3] resolve %u dispatch returned: %d\n", trace_call, (int)e);
     if (e != FFX_OK) {
         static int n;
         if (n++ < 10) LOG("[fsr3] dispatch failed: %d\n", (int)e);
         return false;
     }
+    if (trace) LOG("[fsr3] resolve %u complete\n", trace_call);
     return true;
 }

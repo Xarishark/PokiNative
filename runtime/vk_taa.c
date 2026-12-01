@@ -382,6 +382,13 @@ static int camera_cut(const float *a, const float *b) {
 
 void vk_taa_after_draw(VkExec *ex, uint32_t fs) {
     if (fs != T.at || T.resolved || !vk_taa_on() || !T.have_cur) return;
+    static unsigned fsr3_traces;
+    unsigned fsr3_trace = 0;
+    if (T.mode == 3 && fsr3_traces < 8) {
+        fsr3_trace = ++fsr3_traces;
+        rt_log("fsr3: tone-map match %u: target %ux%u, scene depth %ux%u",
+               fsr3_trace, ex->color[0].width, ex->color[0].height, T.dw, T.dh);
+    }
     const VkExecTarget *ct = &ex->color[0];
     uint32_t w = ct->width, h = ct->height;
     if (!ct->image || !ct->img || ex->depth.image || w != T.dw || h != T.dh) {
@@ -400,7 +407,12 @@ void vk_taa_after_draw(VkExec *ex, uint32_t fs) {
     if (!T.init) init(c);
     uint32_t ow, oh;
     out_size(w, h, &ow, &oh);
-    if (!T.ok || !ensure_images(c, w, h, ow, oh)) return;
+    if (fsr3_trace) rt_log("fsr3: resolve %u sizes: %ux%u -> %ux%u", fsr3_trace, w, h, ow, oh);
+    if (!T.ok || !ensure_images(c, w, h, ow, oh)) {
+        if (fsr3_trace) rt_log("fsr3: resolve %u image setup failed", fsr3_trace);
+        return;
+    }
+    if (fsr3_trace) rt_log("fsr3: resolve %u image setup complete", fsr3_trace);
     VkImageView dv = vk_exec_target_view(T.depth, T.depth_format, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1, 0);
     if (!dv) return;
     int reset = !T.have_prev || camera_cut(T.cur, T.prev);
@@ -464,7 +476,9 @@ void vk_taa_after_draw(VkExec *ex, uint32_t fs) {
                            .near_z = camera_near, .fov_y = camera_fov,
                            .sharpness = (float)atof(cfg_value("TOTK_SHARPNESS")) / 100.0f,
                            .reset = reset, .depth_inv = f.depth_inv};
+        if (fsr3_trace) rt_log("fsr3: resolve %u command recording begin", fsr3_trace);
         ok = vk_fsr3_record(c->phys, c->device, cb, &fr3);
+        if (fsr3_trace) rt_log("fsr3: resolve %u backend returned: %s", fsr3_trace, ok ? "success" : "failure");
         if (!ok) {
             VkFsr2Frame fallback = {.color = f.color, .depth = f.depth, .mv = f.mv, .out = f.out,
                                     .color_view = f.color_view, .depth_view = f.depth_view, .mv_view = f.mv_view,
@@ -495,9 +509,14 @@ void vk_taa_after_draw(VkExec *ex, uint32_t fs) {
     vk_exec_draw_new_cb();   // DLSS and the motion vector pass bound pipelines and sets of their own
     VK_HZ_SET(ex, VK_HZ_OP);
     vk_exec_inline_end(reopen);
-    if (!ok) return;
+    if (!ok) {
+        if (fsr3_trace) rt_log("fsr3: resolve %u produced no output", fsr3_trace);
+        return;
+    }
     if (up) T.hud_view = vk_exec_target_view(ct->img, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1, 0);
     T.resolved = 1, T.resolved_mode = resolved_mode, T.upscaled = up && T.hud_view, T.sw = w, T.sh = h, T.resolves++;
+    if (fsr3_trace)
+        rt_log("fsr3: resolve %u commands recorded via %s", fsr3_trace, resolved_mode == 3 ? "FSR 3" : "FSR 2 fallback");
     // DLSS Frame Generation's inputs of this frame (vk_slfg.cpp tags them at the present, in its command buffer)
     if (T.mode == 1) {
         memcpy(T.fg.cur, T.cur, 64), memcpy(T.fg.prev, reset ? T.cur : T.prev, 64), memcpy(T.fg.proj, T.proj, 64);
