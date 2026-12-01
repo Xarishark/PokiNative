@@ -8,13 +8,15 @@ goes on where it stopped; changed inputs start it over.
 Output for the launcher, one line each: "STEP <n> <total> <key>" when a step begins, "PERCENT <0-100>" within a step,
 "PLAN <step,step,...>" first (only the steps this run needs: a
 second run redoes what is missing or changed, which is the launcher's Repair and update), "LOG <text>" for everything the tools print (also in build/setup.log), "DONE <path of karpur.exe>" at the end, or
-"ERROR <step> <text>" and exit code 1. No key values are ever printed.
+"ERROR <step> <text>" and exit code 1. When an input the player chose is wrong (a firmware without the font titles),
+"INPUT <input> <reason>" (input: firmware) comes right before the ERROR line, so a launcher can name that input and show
+the reason alone. No key values are ever printed.
 
-The shared system fonts come from an XCI, or from the console's firmware (a folder of NCA files). A base game as NSP or
-NUP without firmware uses the free fallback fonts of runtime/fonts instead (no Nintendo button icons).
+The shared system fonts come from an XCI, or from the console's firmware (a folder of NCA files or a .zip of one). A base
+game as NSP or NUP without firmware uses the free fallback fonts of runtime/fonts instead (no Nintendo button icons).
 
-  python tools/setup_build.py --base GAME.xci|GAME.nsp --update UPDATE.nsp --keys prod.keys [--firmware FOLDER]
-  python tools/setup_build.py --base GAME.nup --keys prod.keys [--firmware FOLDER] [--dlc DLC.nsp]
+  python tools/setup_build.py --base GAME.xci|GAME.nsp --update UPDATE.nsp --keys prod.keys [--firmware FOLDER|ZIP]
+  python tools/setup_build.py --base GAME.nup --keys prod.keys [--firmware FOLDER|ZIP] [--dlc DLC.nsp]
 """
 
 import argparse
@@ -58,6 +60,15 @@ class StepError(Exception):
     pass
 
 
+class InputError(StepError):
+    """An input the player chose is wrong: which one (the launcher's input name, such as firmware), and the reason for the
+    player as the text."""
+
+    def __init__(self, name, reason):
+        super().__init__(reason)
+        self.input = name
+
+
 def magic(path, offset, want):
     try:
         with open(path, 'rb') as f:
@@ -74,8 +85,8 @@ def check(a):
     is_nup = a.base.suffix.lower() == '.nup'
     is_xci = a.base.suffix.lower() == '.xci' and magic(a.base, 0x100, b'HEAD')
     is_nsp = a.base.suffix.lower() == '.nsp' and magic(a.base, 0, b'PFS0')
-    if a.firmware and not a.firmware.is_dir():
-        raise StepError(f'firmware folder not found: {a.firmware}')
+    if a.firmware and not a.firmware.is_dir() and not a.firmware.is_file():
+        raise StepError(f'firmware folder or .zip not found: {a.firmware}')
     if is_nup:
         if a.update:
             raise StepError('a NUP package already supplies the game update; do not select a separate update')
@@ -98,6 +109,14 @@ def check(a):
     text = a.keys.read_text(encoding='utf-8', errors='replace')
     if not re.search(r'^\s*header_key\s*=', text, re.M):
         raise StepError(f'{a.keys.name} has no header_key: is it prod.keys from your console?')
+    if a.firmware:
+        import extract_fonts   # only here: it needs the cryptography package of the tools
+        try:
+            extract_fonts.check_firmware(a.firmware, a.keys)
+        except extract_fonts.FirmwareError as e:
+            raise InputError('firmware', str(e)) from None
+        except ValueError as e:   # prod.keys the vendored reader cannot parse
+            raise StepError(str(e)) from None
     free = shutil.disk_usage(ROOT).free / 2**30
     if free < FREE_GB:
         raise StepError(f'only {free:.0f} GB free on the target drive, about {FREE_GB} GB are needed')
@@ -359,7 +378,7 @@ def main():
     ap.add_argument('--dlc', type=Path, action='append', default=[], help='DLC NSP (repeatable, optional)')
     ap.add_argument('--keys', type=Path, required=True, help='prod.keys')
     ap.add_argument('--firmware', type=Path, help="the console's firmware for the shared fonts: a folder of its system "
-                    'NCAs; optional (an NSP or NUP base game without it uses free fallback fonts)')
+                    'NCAs or a .zip of one; optional (an NSP or NUP base game without it uses free fallback fonts)')
     ap.add_argument('--keep', action='store_true', help='keep the toolchain and the temporary files')
     a = ap.parse_args()
 
@@ -410,6 +429,8 @@ def main():
         try:
             actions[step]()
         except (StepError, RuntimeError, OSError) as e:
+            if isinstance(e, InputError):
+                out(f'INPUT {e.input} {e}')
             out(f'ERROR {step} {e}')
             sys.exit(1)
         if step not in done:

@@ -18,6 +18,12 @@ class Builder
     public Action<string>? Status;       // a line for the status label
     public Action<int>? Percent;         // overall progress, 0-100
     public Action<string>? Log;          // raw lines for the details box and launcher.log
+    // setup_build.py "INPUT <input> <reason>": an input the player chose is wrong (such as a firmware without fonts)
+    public string? InputName, InputProblem;
+
+    // The firmware for the shared fonts: a folder of the console's system NCAs, or a .zip of one.
+    public static bool FirmwareFound(string path) =>
+        Directory.Exists(path) || (File.Exists(path) && path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
 
     public static bool IsSourceRoot(string target) =>
         !string.IsNullOrWhiteSpace(target) &&
@@ -92,8 +98,8 @@ class Builder
         foreach (var a in arguments)
             psi.ArgumentList.Add(a);
         if (inp.Dlc != "") { psi.ArgumentList.Add("--dlc"); psi.ArgumentList.Add(inp.Dlc); }
-        // the shared fonts from the console's system files: optional for a base game as NSP or NUP, which then uses the
-        // free fallback fonts, and for an XCI converted from an NSP (issue #18)
+        // the shared fonts from the console's system files (a folder or a .zip): optional for a base game as NSP or NUP,
+        // which then uses the free fallback fonts, and for an XCI converted from an NSP (issue #18)
         if (inp.Firmware != "") { psi.ArgumentList.Add("--firmware"); psi.ArgumentList.Add(inp.Firmware); }
         psi.Environment["PYTHONIOENCODING"] = "utf-8";
         psi.Environment["PYTHONUNBUFFERED"] = "1";
@@ -131,6 +137,11 @@ class Builder
                     break;
                 case "DONE":
                     exe = line[5..];
+                    L(line);
+                    break;
+                case "INPUT" when line.Split(' ', 3) is { Length: 3 } input:
+                    InputName = input[1];
+                    InputProblem = input[2];
                     L(line);
                     break;
                 case "ERROR":

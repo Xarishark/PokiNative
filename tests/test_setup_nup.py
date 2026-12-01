@@ -48,8 +48,14 @@ def main():
             assert not setup_build.fonts_source(args)
             assert 'fonts' not in setup_build.plan({'done': []}, setup_build.fonts_source(args))
 
+            # A firmware folder without the system font titles is refused, naming the firmware input.
             args.firmware = firmware
-            setup_build.check(args)
+            try:
+                setup_build.check(args)
+            except setup_build.InputError as error:
+                assert error.input == 'firmware' and 'has no system font files' in str(error), str(error)
+            else:
+                raise AssertionError('a firmware folder without font files was accepted')
             assert setup_build.fonts_source(args)
             assert 'fonts' in setup_build.plan({'done': []}, setup_build.fonts_source(args))
 
