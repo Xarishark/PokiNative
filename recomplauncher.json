@@ -3,7 +3,6 @@
   "format": 1,
   "name": "PokiNative",
   "repo": "privacymatters42069-del/PokiNative",
-  "min": "0.90.0-beta.51",
   "inputs": [
     {
       "id": "game",
@@ -42,7 +41,6 @@
       "--keys={input:keys}", "--dlc={input:dlc}", "--target", "{install}"
     ],
     "label": "Build PokiNative from your own game files",
-    "timeout": 10800,
     "done": ["{install}/.karpur-recomp-ready"]
   },
   "config": [
