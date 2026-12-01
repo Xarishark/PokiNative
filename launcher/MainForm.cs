@@ -78,6 +78,7 @@ partial class MainForm : Form
         9.5f, muted: true);
     readonly Button addDlss = Theme.Button("Download DLSS from NVIDIA", glyph: Theme.GlyphSetup);
     readonly Label dlssNote = Theme.Label("", 9.5f, muted: true);
+    readonly Label upscalerNote = Theme.Label("", 9.5f, muted: true);
     readonly TrackBar sharpness = new FocusSlider { Minimum = 0, Maximum = 100, TickFrequency = 10, Width = 280, BackColor = Theme.Card };
     readonly Label sharpnessValue = Theme.Label("80");
     readonly Label settingsNote = Theme.Label("", 9.5f, muted: true);
@@ -131,11 +132,12 @@ partial class MainForm : Form
           ("120", "120 (experimental)"), ("144", "144 (experimental)"), ("display", "Display refresh rate (experimental)") };
     static readonly (string, string)[] Presents =
         { ("mailbox", "Smooth, no tearing (mailbox)"), ("fifo", "V-Sync (fifo)"), ("immediate", "Off, lowest latency (immediate)") };
-    // The picture's way to the window: FSR 1 or bilinear scaling of the game's 1080p image, or NVIDIA DLSS resolving the
-    // 3D scene at the window's size (or at 4K, scaled down to the window: supersampling). DLSS turns DLAA on with it.
+    // The picture's way to the window: FSR 1 or bilinear scaling of the game's 1080p image, or temporal upscaling to the
+    // window size. DLSS turns DLAA on with it.
     static readonly (string, string)[] Upscalers =
         { ("fsr", "AMD FSR 1"), ("bilinear", "Bilinear"), ("dlss", "NVIDIA DLSS (to the window size)"),
-          ("dlss4k", "NVIDIA DLSS 4K (supersampling)"), ("fsr2", "AMD FSR 2 (to window)") };
+          ("dlss4k", "NVIDIA DLSS 4K (supersampling)"), ("fsr2", "AMD FSR 2 (to window)"),
+          ("fsr3", "AMD FSR 3.1.4 (experimental, to window)") };
     static readonly (string, string)[] AntiAliasings =
         { ("0", "Game's own"), ("1", "NVIDIA DLAA (RTX)"), ("2", "AMD FSR 2") };
     static readonly (string, string)[] FrameGens =
@@ -227,6 +229,7 @@ partial class MainForm : Form
                 string aa = Value(antiAliasing);
                 if (aa != "1" && Value(upscaler).StartsWith("dlss")) Select(upscaler, "fsr", "fsr");
                 if (aa != "2" && Value(upscaler) == "fsr2") Select(upscaler, "fsr", "fsr");
+                if (aa != "0" && Value(upscaler) == "fsr3") Select(upscaler, "fsr", "fsr");
                 if (aa != "1") Select(frameGen, "0", "0");
             }
             DlssStatus();
@@ -234,9 +237,12 @@ partial class MainForm : Form
         };
         upscaler.SelectedIndexChanged += (_, _) =>
         {
-            if (!loadingGame && Value(upscaler).StartsWith("dlss")) Select(antiAliasing, "1", "0");
-            if (!loadingGame && Value(upscaler) == "fsr2") Select(antiAliasing, "2", "0");
-            if (!loadingGame && !Value(upscaler).StartsWith("dlss")) Select(frameGen, "0", "0");   // frame generation needs DLSS's window-sized picture
+            string selected = Value(upscaler);
+            if (!loadingGame && selected.StartsWith("dlss")) Select(antiAliasing, "1", "0");
+            if (!loadingGame && selected == "fsr2") Select(antiAliasing, "2", "0");
+            if (!loadingGame && selected == "fsr3") Select(antiAliasing, "0", "0");
+            if (!loadingGame && !selected.StartsWith("dlss")) Select(frameGen, "0", "0");   // frame generation needs DLSS's window-sized picture
+            DlssStatus();
             UpdateRows();
         };
         colour.SelectedIndexChanged += (_, _) => { ApplyColour(); if (!loading) SaveSettings(); };
@@ -514,6 +520,9 @@ partial class MainForm : Form
         dlssNote.AutoSize = true;
         SettingRow(grid, "", dlssNote);
         SettingRow(grid, "Upscaling", upscaler);
+        upscalerNote.MaximumSize = new Size(560, 0);
+        upscalerNote.AutoSize = true;
+        SettingRow(grid, "", upscalerNote);
         rowLabels[sharp] = SettingRow(grid, "Sharpness", sharp);
         rowLabels[dlssModel] = SettingRow(grid, "DLSS model", dlssModel);
         var fg = new FlowLayoutPanel { AutoSize = true, BackColor = Theme.Card, Margin = new Padding(0), WrapContents = false };
@@ -605,6 +614,11 @@ partial class MainForm : Form
         string up = Value(upscaler);
         ShowRow(sharpness.Parent!, up == "fsr");
         ShowRow(dlssModel, Value(antiAliasing) == "1" || up.StartsWith("dlss"));
+        upscalerNote.Text = up == "fsr3"
+            ? "Experimental: FSR 3 has caused a crash in a test report. It does not include frame generation. "
+              + "To upscale, choose a Render scale below the window size; keep this off for normal play."
+            : "";
+        ShowRow(upscalerNote, up == "fsr3");
     }
 
     // DLAA, DLSS upscaling and DLSS Frame Generation need an NVIDIA RTX card: locked (not just hidden, so it is clear
@@ -628,7 +642,7 @@ partial class MainForm : Form
         dlssModel.Enabled = frameGen.Enabled = built && !locked;
         addStreamline.Enabled = addDlss.Enabled = built && !locked && !dlssDownloading && !frameGenDownloading;
         gpuNote.Text = locked
-            ? $"DLAA, DLSS and Frame Generation need an NVIDIA card: locked while \"{name}\" is selected above. AMD FSR 2 remains available."
+            ? $"DLAA, DLSS and Frame Generation need an NVIDIA card: locked while \"{name}\" is selected above. AMD FSR 2 and experimental FSR 3 remain available."
             : "";
         UpdateRows();
     }
@@ -1132,15 +1146,16 @@ partial class MainForm : Form
         Select(fpsLimit, built ? ini.Get("fps_limit") : null, "60");
         Select(present, built ? ini.Get("vk_present") : null, "mailbox");
         loadingGame = true;
-        bool fsr2On = built && ini.Get("fsr2") == "1";
-        Select(antiAliasing, fsr2On ? "2" : built ? ini.Get("dlaa") : null, "0");
+        bool fsr3On = built && ini.Get("fsr3") == "1";
+        bool fsr2On = built && !fsr3On && ini.Get("fsr2") == "1";
+        Select(antiAliasing, fsr3On ? "0" : fsr2On ? "2" : built ? ini.Get("dlaa") : null, "0");
         string dlssOut = built ? ini.Get("dlss_out") ?? "game" : "game";
-        Select(upscaler, fsr2On && ini.Get("fsr2_out") == "window" ? "fsr2"
+        Select(upscaler, fsr3On ? "fsr3" : fsr2On && ini.Get("fsr2_out") == "window" ? "fsr2"
             : !fsr2On && dlssOut == "window" ? "dlss" : !fsr2On && dlssOut == "3840x2160" ? "dlss4k"
             : built ? ini.Get("upscaler") : null, "fsr");
         Select(opMode, built ? ini.Get("operation_mode") : null, "docked");
         Select(dlssModel, built ? ini.Get("dlaa_preset") : null, "5");
-        Select(frameGen, built ? ini.Get("framegen") : null, "0");
+        Select(frameGen, built && !fsr3On ? ini.Get("framegen") : null, "0");
         loadingGame = false;
         UpdateRows();
         Select(overlay, built ? ini.Get("perf_overlay") : null, "off");
@@ -1222,6 +1237,7 @@ partial class MainForm : Form
     {
         if (dlssDownloading || frameGenDownloading) return;
         if (targetBox.Text == "" || !File.Exists(Builder.Exe(targetBox.Text))) { dlssNote.Text = ""; return; }
+        if (Value(upscaler) == "fsr3") { dlssNote.Text = ""; return; }
         if (Value(antiAliasing) == "2")
         {
             dlssNote.Text = "AMD FSR 2 is included with PokiNative. Moving Pokémon, foliage and effects may leave trails until their motion is tracked separately.";
@@ -1303,14 +1319,19 @@ partial class MainForm : Form
             ini.SetDefault("display", "gpu_name", Value(gpu), Value(gpu) != "");
             ini.Set("display", "gpu_index", "");   // clears a stale manual TOTK_GPU_INDEX: both set at once can match no device
             string up = Value(upscaler);
-            ini.SetDefault("display", "upscaler", up.StartsWith("dlss") || up == "fsr2" ? "fsr" : up, up != "fsr");   // present scaler when temporal upscaling is off
+            bool fsr3 = up == "fsr3";
+            string presentUpscaler = up.StartsWith("dlss") || up == "fsr2" || fsr3 ? "fsr" : up;
+            ini.SetDefault("display", "upscaler", presentUpscaler, up != "fsr");
             ini.SetDefault("display", "operation_mode", Value(opMode), Value(opMode) != "docked");
-            string dlaa = Value(antiAliasing) == "1" ? "1" : "0";
+            string dlaa = !fsr3 && Value(antiAliasing) == "1" ? "1" : "0";
             ini.SetDefault("display", "dlaa", dlaa, dlaa != "0");
-            string fsr2 = Value(antiAliasing) == "2" ? "1" : "0";
+            string fsr2 = !fsr3 && Value(antiAliasing) == "2" ? "1" : "0";
             ini.SetDefault("display", "fsr2", fsr2, fsr2 != "0");
             string fsr2Out = up == "fsr2" ? "window" : "game";
             ini.SetDefault("display", "fsr2_out", fsr2Out, fsr2Out != "game");
+            ini.SetDefault("display", "fsr3", fsr3 ? "1" : "0", fsr3);
+            string fsr3Out = fsr3 ? "window" : "game";
+            ini.SetDefault("display", "fsr3_out", fsr3Out, fsr3);
             string dlssOut = up == "dlss" ? "window" : up == "dlss4k" ? "3840x2160" : "game";
             ini.SetDefault("display", "dlss_out", dlssOut, dlssOut != "game");
             ini.SetDefault("display", "dlaa_preset", Value(dlssModel), Value(dlssModel) != "5");
