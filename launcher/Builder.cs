@@ -188,6 +188,70 @@ class Builder
         catch { }
     }
 
+    public static void CleanupBuildFiles(string target)
+    {
+        string root = Root(target);
+        string fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string userProfile = Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string? driveRoot = Path.GetPathRoot(fullRoot)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (fullRoot == "" || (driveRoot != null && driveRoot.Equals(fullRoot, StringComparison.OrdinalIgnoreCase)) ||
+            fullRoot.Equals(userProfile, StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Refusing to clean a filesystem or user-profile directory.");
+        if (new DirectoryInfo(fullRoot).LinkTarget != null)
+            throw new IOException("Refusing to clean through a symbolic-link installation folder.");
+        if (File.Exists(Path.Combine(fullRoot, ".git")) || Directory.Exists(Path.Combine(fullRoot, ".git")))
+            throw new IOException("Refusing to clean a Git checkout. Choose a dedicated game installation folder.");
+        if (Process.GetProcessesByName("karpur").Length > 0)
+            throw new IOException("Close the game before cleaning build files.");
+        if (!File.Exists(Exe(target)))
+            throw new IOException("No built game was found in this installation folder.");
+
+        string[] directories =
+        [
+            "generated", "build/lift", "build/xlate", "build/zig-cache", "build/game/obj",
+            "game/tmp", "game/tmp-icon", "python", "recomp", "runtime", "tools", "toolchain", "docs",
+        ];
+        string[] files =
+        [
+            "build/game/build.ninja", "build/game/karpur.map", "build/game/romfs_config.h",
+        ];
+
+        foreach (string relative in directories)
+        {
+            string path = SafeCleanupPath(fullRoot, relative);
+            if (Directory.Exists(path) && new DirectoryInfo(path).LinkTarget != null)
+                throw new IOException("Refusing to follow a symbolic link while cleaning build files.");
+        }
+        foreach (string relative in files)
+        {
+            string path = SafeCleanupPath(fullRoot, relative);
+            if (File.Exists(path) && new FileInfo(path).LinkTarget != null)
+                throw new IOException("Refusing to follow a symbolic link while cleaning build files.");
+        }
+        foreach (string relative in directories)
+        {
+            string path = SafeCleanupPath(fullRoot, relative);
+            if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
+        }
+        foreach (string relative in files)
+        {
+            string path = SafeCleanupPath(fullRoot, relative);
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    static string SafeCleanupPath(string root, string relative)
+    {
+        if (string.IsNullOrWhiteSpace(relative) || relative.Contains('\0') || Path.IsPathRooted(relative))
+            throw new InvalidDataException("Invalid build cleanup path.");
+        string fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string path = Path.GetFullPath(Path.Combine(fullRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
+        if (!path.StartsWith(fullRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Build cleanup path escapes the installation folder.");
+        return path;
+    }
+
     public static string Game(string target)
     {
         try

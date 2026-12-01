@@ -15,6 +15,7 @@ partial class MainForm : Form
     readonly Button buildButton = Theme.Button("Build", true, Theme.GlyphBuild),
                     repairButton = Theme.Button("Repair", glyph: Theme.GlyphRepair),
                     cancelButton = Theme.Button("Cancel", glyph: Theme.GlyphStop),
+                    cleanupButton = Theme.Button("Clean setup files", glyph: Theme.GlyphSetup),
                     playButton = Theme.Button("Play", true, Theme.GlyphPlay);
     readonly Bar progress = new();
     readonly Label status = Theme.Label("Choose your files and a target folder, then press Build.", 9.5f, muted: true);
@@ -99,6 +100,7 @@ partial class MainForm : Form
     string currentPage = "";
     CancellationTokenSource? cancel;
     readonly bool updated;
+    readonly Card cleanupCard = new Card { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
 
     static readonly string SettingsFile = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KarPur", "launcher.json");
@@ -203,6 +205,7 @@ partial class MainForm : Form
 
         buildButton.Click += async (_, _) => await Build(repair: false);
         repairButton.Click += async (_, _) => await Build(repair: true);
+        cleanupButton.Click += async (_, _) => await Cleanup();
         cancelButton.Click += (_, _) => cancel?.Cancel();
         cancelButton.Enabled = false;
         playButton.Click += (_, _) => Play();
@@ -414,9 +417,28 @@ partial class MainForm : Form
         var logPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0), BackColor = Theme.Back };
         logPanel.Controls.Add(log);
 
+        var cleanupText = Theme.Label(
+            "Remove generated C, compiler files, and build-only source files. The game, game data, settings, saves, and shader caches stay.",
+            9.5f, muted: true);
+        cleanupText.Dock = DockStyle.Fill;
+        var cleanupRow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            BackColor = Theme.Card,
+            Padding = new Padding(8),
+        };
+        cleanupRow.Controls.Add(cleanupText);
+        cleanupRow.Controls.Add(cleanupButton);
+        cleanupCard.Controls.Clear();
+        cleanupCard.Controls.Add(cleanupRow);
+        cleanupCard.Visible = false;
+
         page.Controls.Add(logPanel);
         page.Controls.Add(Spacer(10));
         page.Controls.Add(CardOf(buttons, Spacer(16, Theme.Card), progress, statusPanel));
+        page.Controls.Add(Spacer(14));
+        page.Controls.Add(cleanupCard);
         page.Controls.Add(Spacer(14));
         page.Controls.Add(CardOf(grid));
         page.Controls.Add(Header("Setup", "Choose your own dumps and keys and a folder for the game. Everything stays on your PC."));
@@ -991,9 +1013,42 @@ partial class MainForm : Form
         }
     }
 
+    async Task Cleanup()
+    {
+        if (cancel != null || targetBox.Text == "" || !File.Exists(Builder.Exe(targetBox.Text))) return;
+        if (MessageBox.Show(this,
+                "This removes generated C, intermediate objects, copied compiler/tool files, and build source files.\n\n"
+                + "The game executable, required game data, settings, saves, and shader caches are preserved.\n\n"
+                + "A later rebuild will take longer because those files must be unpacked and generated again.",
+                "Free disk space?", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            return;
+
+        cleanupCard.Enabled = false;
+        log.Clear();
+        status.ForeColor = Theme.Muted;
+        status.Text = "Cleaning up build-only files …";
+        try
+        {
+            await Task.Run(() => Builder.CleanupBuildFiles(targetBox.Text));
+            status.Text = "Build-only files removed. The game, saves, and settings were kept.";
+            status.ForeColor = Theme.Text;
+        }
+        catch (Exception e)
+        {
+            status.Text = "Could not clean setup files: " + e.Message;
+            status.ForeColor = Theme.Error;
+            MessageBox.Show(this, e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            cleanupCard.Enabled = true;
+            Refresh_();
+        }
+    }
+
     void SetBusy(bool busy)
     {
-        buildButton.Enabled = repairButton.Enabled = checkUpdate.Enabled = installUpdate.Enabled = !busy;
+        buildButton.Enabled = repairButton.Enabled = cleanupButton.Enabled = checkUpdate.Enabled = installUpdate.Enabled = !busy;
         cancelButton.Enabled = busy;
         playButton.Enabled = !busy && File.Exists(Builder.Exe(targetBox.Text));
         foreach (var t in new[] { baseBox, updateBox, dlcBox, keysBox, targetBox }) t.ReadOnly = busy;
@@ -1006,6 +1061,8 @@ partial class MainForm : Form
         playButton.Enabled = cancel == null && built;
         repairButton.Enabled = cancel == null && built;
         buildButton.Enabled = cancel == null;
+        cleanupCard.Visible = built;
+        cleanupButton.Enabled = cancel == null;
         buildButton.Text = built ? "Rebuild" : "Build";
         if (cancel == null && status.ForeColor == Theme.Muted)
             status.Text = built ? "Ready to play. Rebuild or Repair only when something is missing or after a change."
