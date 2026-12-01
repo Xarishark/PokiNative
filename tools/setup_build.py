@@ -206,6 +206,7 @@ STEP_OUTPUTS = {
     'menu': ['game/ui_patch.txt'],
     'fps': ['build/fps_patches.txt', 'build/sv_host_targets.txt', 'build/svhost_supported.txt'],
     'build': [EXE.relative_to(ROOT).as_posix()],
+    'lift': ['generated/layout.json'],
     'shaders': ['build/game/shader-prepared.bin'],
 }
 DEPENDENTS = {

@@ -319,6 +319,53 @@ static class Install
         progress?.Invoke(1, "PokiNative is ready");
     }
 
+    public static void CleanupBuildFiles(string root)
+    {
+        string fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+        if (fullRoot == "" || fullRoot == "/" ||
+            fullRoot.Equals(Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)).TrimEnd(Path.DirectorySeparatorChar),
+                StringComparison.Ordinal))
+            throw new IOException("Refusing to clean a filesystem or home directory.");
+        if (new DirectoryInfo(fullRoot).LinkTarget != null)
+            throw new IOException("Refusing to clean through a symbolic-link installation folder.");
+        if (File.Exists(Path.Combine(fullRoot, ".git")) || Directory.Exists(Path.Combine(fullRoot, ".git")))
+            throw new IOException("Refusing to clean a Git checkout. Choose a dedicated game installation folder.");
+        if (GameRunning) throw new IOException("Close the game before cleaning build files.");
+        if (!File.Exists(Game(fullRoot))) throw new IOException("No built game was found in this installation folder.");
+
+        string[] directories =
+        [
+            "generated", "build/lift", "build/xlate", "build/zig-cache", "build/game/obj",
+            "game/tmp", "game/tmp-icon", "recomp", "runtime", "tools", "toolchain", "docs",
+        ];
+        string[] files =
+        [
+            "build/game/build.ninja", "build/game/karpur.map", "build/game/romfs_config.h",
+        ];
+        string[] directoryPaths = directories.Select(relative => SafePath(fullRoot, relative)).ToArray();
+        string[] filePaths = files.Select(relative => SafePath(fullRoot, relative)).ToArray();
+        foreach (string path in directoryPaths)
+        {
+            if (Directory.Exists(path) && new DirectoryInfo(path).LinkTarget != null)
+                throw new IOException("Refusing to follow a symbolic link while cleaning build files.");
+        }
+        foreach (string path in filePaths)
+        {
+            if (File.Exists(path) && new FileInfo(path).LinkTarget != null)
+                throw new IOException("Refusing to follow a symbolic link while cleaning build files.");
+        }
+        foreach (string path in directoryPaths)
+        {
+            if (!Directory.Exists(path)) continue;
+            Directory.Delete(path, recursive: true);
+        }
+        foreach (string path in filePaths)
+        {
+            if (!File.Exists(path)) continue;
+            File.Delete(path);
+        }
+    }
+
     public static string PreparedMarker(string root) => Path.Combine(root, ".karpur-recomp-ready");
 
     public static void MarkPrepared(string root) => File.WriteAllText(PreparedMarker(root), Program.Version);

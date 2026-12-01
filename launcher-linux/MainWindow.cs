@@ -622,7 +622,8 @@ sealed class MainWindow : Window
     {
         SelectNavigation(1);
         inputs.Clear();
-        Page("Setup", "Build your game on Linux",
+        var sections = new List<Control>
+        {
             Card(Stack(Text("Installation folder", 20), Pick("target", "Folder for PokiNative", state.Target, true, v => state.Target = v))),
             Card(Stack(Text("Your game files", 20),
                 Pick("base", "Base game (.xci or .nsp)", state.Base, false, v => state.Base = v, "xci", "nsp"),
@@ -632,7 +633,46 @@ sealed class MainWindow : Window
                 Pick("dlc", "DLC (.nsp, optional)", state.Dlc, false, v => state.Dlc = v, "nsp"))),
             Card(Stack(Text("Ready to build", 20),
                 Text("The AppImage includes the compiler, Python, and required development files. Select your own game files and allow at least 30 GB of free disk space. The first build can take a while.", 14, "#C1B7D1"))),
-            Action("Install / update / repair", Build, true));
+            Action("Install / update / repair", Build, true),
+        };
+        if (File.Exists(Install.Game(state.Target)))
+            sections.Add(Card(Stack(Text("Free disk space", 20),
+                Text("Remove generated code, compiler files, and build-only source files. The game, game data, settings, saves, and shader caches stay.", 14, "#C1B7D1"),
+                Action("Clean setup files", ConfirmCleanupBuildFiles))));
+        Page("Setup", "Build your game on Linux", sections.ToArray());
+    }
+
+    async Task ConfirmCleanupBuildFiles()
+    {
+        var yes = new Button { Content = "Clean setup files" };
+        var no = new Button { Content = "Cancel" };
+        var dialog = new Window
+        {
+            Title = "Free disk space?",
+            Width = 560,
+            Height = 300,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = Card(Stack(
+                Text("This removes generated C, intermediate objects, copied compiler/tool files, and build source files. The game executable, required game data, settings, saves, and shader caches are preserved."),
+                Text("A later rebuild will take longer because those files must be unpacked and generated again. The launcher package contains the build tools, so rebuilding can work offline while that launcher is available. If you no longer have it, download it again (Internet required).", 13, "#C1B7D1"),
+                yes, no)),
+        };
+        yes.Click += (_, _) => dialog.Close(true);
+        no.Click += (_, _) => dialog.Close(false);
+        if (!await dialog.ShowDialog<bool>(this)) return;
+        if (busy) return;
+        busy = true;
+        foreach (Control c in operations) c.IsEnabled = false;
+        try
+        {
+            await Task.Run(() => Install.CleanupBuildFiles(state.Target));
+            Report("Build-only files removed. The game, saves, and settings were kept.");
+        }
+        finally
+        {
+            busy = false;
+            foreach (Control c in operations) c.IsEnabled = true;
+        }
     }
     Task Build() => Build(fromSavedState: false);
 
