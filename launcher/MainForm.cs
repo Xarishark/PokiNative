@@ -408,7 +408,7 @@ partial class MainForm : Form
         FileRow(grid, "Base game (.xci, .nsp, or .nup)", baseBox, () => PickFile(baseBox, "Base game (*.xci;*.nsp;*.nup)|*.xci;*.nsp;*.nup|XCI, NSP, or NUP game|*.xci;*.nsp;*.nup"));
         FileRow(grid, "Update (.nsp; required unless using .nup)", updateBox, () => PickFile(updateBox, "Update as NSP|*.nsp"));
         FileRow(grid, "DLC (.nsp, optional)", dlcBox, () => PickFile(dlcBox, "DLC as NSP|*.nsp"));
-        FileRow(grid, "prod.keys", keysBox, () => PickFile(keysBox, "Keys|*.keys|All files|*.*"));
+        FileRow(grid, "prod.keys (not needed for a .nup alone)", keysBox, () => PickFile(keysBox, "Keys|*.keys|All files|*.*"));
         // Optional: the console's system NCAs (a folder, or a .zip typed in) for the shared fonts, when the base game is
         // an NSP or NUP, or an XCI converted from one, which lacks them (issue #18). Without it an NSP or NUP uses the free
         // fallback fonts.
@@ -984,7 +984,10 @@ partial class MainForm : Form
             return "Please choose the update (.nsp).";
         if (dlcBox.Text != "" && (!File.Exists(dlcBox.Text) || !dlcBox.Text.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase)))
             return "The DLC file was not found or is not an .nsp. Leave the field empty if you have no DLC.";
-        if (!File.Exists(keysBox.Text)) return "Please choose your prod.keys.";
+        // A NUP alone is unencrypted and needs no prod.keys; a typed path must still exist.
+        if ((keysBox.Text != "" || Builder.KeysNeeded(baseBox.Text, dlcBox.Text, firmwareBox.Text)) && !File.Exists(keysBox.Text))
+            return nup && keysBox.Text == "" ? "A .nup with a DLC or a firmware needs your prod.keys: choose them, or clear "
+                                               + "the DLC and firmware fields." : "Please choose your prod.keys.";
         if (targetBox.Text == "") return "Please choose a target folder.";
         return null;
     }

@@ -7,7 +7,7 @@ Mit dem Launcher baust du das Spiel ohne Befehle. Er braucht keine Installation 
   - das **Grundspiel als `.xci`, `.nsp` oder `.nup`**. Bei `.nsp` und `.nup` kannst du zusätzlich die Firmware deiner Konsole angeben (Ordner oder `.zip`), dann kommen die Systemschriften der Konsole mit den Tastensymbolen von dort. Ohne Firmware nimmt PokiNative freie Schriften (Noto Sans, Noto Sans CJK); die Tastensymbole im Text bleiben dann leer. Das gilt auch für eine aus `.nsp` umgewandelte `.xci`, falls ihr die Schriften fehlen.
   - das **Update 4.0.0 als `.nsp`**
   - das **DLC als `.nsp`**, wenn du es hast (optional)
-- `prod.keys` von derselben Konsole
+- `prod.keys` von derselben Konsole (nicht für eine `.nup` allein: sie ist unverschlüsselt; mit DLC oder Firmware schon)
 - Windows mit einer Grafikkarte, die Vulkan kann, und einem aktuellen Treiber
 - Rund **30 GB freien Speicher** im Ziel-Ordner während des Baus. Danach bleiben etwa 12,5 GB belegt.
 - Eine Internetverbindung für die Werkzeuge (rund 250 MB)
@@ -27,7 +27,7 @@ Den Launcher kannst du jederzeit schließen oder den Bau mit **Cancel** abbreche
 
 ## RecompLauncher (zusätzlicher Startweg)
 
-Der RecompLauncher-Eintrag unterstützt Windows und Linux. Das Manifest `recomplauncher.json` fragt das Grundspiel als `.xci`, `.nsp` oder `.nup`, das Update (nicht bei `.nup`) und `prod.keys` ab; DLC ist optional. Danach startet derselbe PokiNative-Bau ohne geöffnete Launcher-Oberfläche und RecompLauncher kann das Spiel direkt starten. Einstellungen, Spielstände und Logs sind ebenfalls eingebunden. Installationspfade mit Leerzeichen sind erlaubt.
+Der RecompLauncher-Eintrag unterstützt Windows und Linux. Das Manifest `recomplauncher.json` fragt das Grundspiel als `.xci`, `.nsp` oder `.nup`, das Update (nicht bei `.nup`) und `prod.keys` ab (bei einer `.nup` nur zusammen mit DLC, denn eine `.nup` ist unverschlüsselt); DLC ist optional. Eine Firmware zu einer `.nup` ohne `prod.keys` meldet der Bau mit `wrong-input firmware`, denn die Firmware ist verschlüsselt. Danach startet derselbe PokiNative-Bau ohne geöffnete Launcher-Oberfläche und RecompLauncher kann das Spiel direkt starten. Einstellungen, Spielstände und Logs sind ebenfalls eingebunden. Installationspfade mit Leerzeichen sind erlaubt.
 
 Die Firmware (Ordner oder `.zip`, optional, nur für `.nsp` und `.nup`) fragt erst ein RecompLauncher mit der neuen Eingabe-Rolle `other` ab (elripalda/RecompLauncher#861); ältere Versionen zeigen die Zeile nicht, dann baut ein `.nsp` oder `.nup` mit den freien Schriften. Eine Firmware ohne Systemschriften meldet der Bau mit `wrong-input firmware <Grund>`, und RecompLauncher fragt sie neu ab. Ein vollständiger Einrichtungs- und Spieltest über RecompLauncher steht noch aus.
 

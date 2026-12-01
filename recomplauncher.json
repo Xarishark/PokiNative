@@ -8,7 +8,10 @@
       "id": "game",
       "label": "Your own Pokémon Scarlet or Violet: cartridge dump (.xci), eShop copy (.nsp) or .nup package",
       "role": "game",
-      "formats": [{ "type": "file", "extensions": ["xci", "nsp", "nup"], "requires": ["keys"] }]
+      "formats": [
+        { "type": "file", "extensions": ["xci", "nsp"], "requires": ["keys"] },
+        { "type": "file", "extensions": ["nup"] }
+      ]
     },
     {
       "id": "update",
@@ -26,14 +29,14 @@
     },
     {
       "id": "keys",
-      "label": "prod.keys from your own Nintendo Switch",
+      "label": "prod.keys from your own Nintendo Switch (for an .xci, an .nsp or DLC; a .nup needs none)",
       "role": "key",
       "shared": "switch.prod-keys"
     },
     {
       "id": "firmware",
       "label": "Only for an .nsp or .nup: your Switch's firmware (a folder of .nca files, or a .zip of one)",
-      "help": "Not needed for an .xci. Gives the console's own system fonts with the button icons; without it an .nsp or .nup plays with free fonts and the button icons stay blank.",
+      "help": "Not needed for an .xci. Gives the console's own system fonts with the button icons; without it an .nsp or .nup plays with free fonts and the button icons stay blank. Reading it needs prod.keys, which Setup asks for with an .nsp, or with a .nup only when you also choose DLC.",
       "role": "other",
       "optional": true,
       "formats": [{ "type": "folder" }, { "type": "file", "extensions": ["zip"] }]

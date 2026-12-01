@@ -67,7 +67,7 @@ The **PokiNative Launcher** does all the building for you.
 | 🟡 | **Base game as `.nsp`** (an eShop copy, or an `.xci` converted from nsp causes errors) | Merges with the update since launcher. The system fonts come from the cartridge image, so an eShop copy takes them from your console's firmware (the launcher's optional *Firmware folder or .zip*). Without firmware it uses free fonts (Noto Sans, Noto Sans CJK) and the controller button icons in text stay blank |
 | 🔴 | Other updates than 4.0.0 | Not supported |
 
-You also need **`prod.keys`** from the same console.
+You also need **`prod.keys`** from the same console for an `.xci`, an `.nsp`, DLC or firmware. A `.nup` is unencrypted, so a `.nup` alone needs no `prod.keys`.
 
 ### Your PC
 
@@ -181,7 +181,7 @@ Its texts are in English, German and Russian.
 2. **Choose your files** in the *Setup* tab:
    - the base game (`.xci`, an eShop `.nsp` or a `.nup`; for `.nsp` and `.nup` optionally your console's firmware as a folder or a `.zip`, for the console's own fonts with the button icons)
    - the update and DLC (`.nsp`)
-   - `prod.keys`
+   - `prod.keys` (not needed for a `.nup` alone)
    - a target folder with at least 30 GB free; spaces in its path are supported
 3. **Press Build.** The first build takes about 30-60 minutes and keeps your PC busy:
    - the launcher downloads Python and the compiler from their official sources
@@ -194,7 +194,7 @@ Your dumps, your keys and the built game stay on your PC. A guide in German is i
 
 ### Use RecompLauncher
 
-- Install PokiNative from its page in RecompLauncher, then provide your own `.xci`, `.nsp` or `.nup`, the 4.0.0 update (not for a `.nup`), and `prod.keys` from your console; DLC is optional. RecompLauncher runs PokiNative's normal build in the background and starts the game when it finishes. For an `.nsp` or `.nup`, a RecompLauncher version with the new "other" input also asks for your console's firmware (a folder or a `.zip`, optional); without it the game uses free fonts and the button icons stay blank.
+- Install PokiNative from its page in RecompLauncher, then provide your own `.xci`, `.nsp` or `.nup`, the 4.0.0 update (not for a `.nup`), and `prod.keys` from your console (not for a `.nup`, which is unencrypted, unless you add DLC); DLC is optional. RecompLauncher runs PokiNative's normal build in the background and starts the game when it finishes. For an `.nsp` or `.nup`, a RecompLauncher version with the new "other" input also asks for your console's firmware (a folder or a `.zip`, optional); without it the game uses free fonts and the button icons stay blank.
 
 
 

@@ -25,6 +25,13 @@ class Builder
     public static bool FirmwareFound(string path) =>
         Directory.Exists(path) || (File.Exists(path) && path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
 
+    // prod.keys decrypt an XCI or NSP, a DLC (.nsp) and the firmware; a NUP is unencrypted, so a NUP alone needs none.
+    public static bool KeysNeeded(string game, string dlc, string firmware) =>
+        !game.EndsWith(".nup", StringComparison.OrdinalIgnoreCase) || dlc != "" || firmware != "";
+    // The reason for a firmware given with a NUP and no prod.keys (the same text as tools/setup_build.py).
+    public const string FirmwareNeedsKeys = "Reading the firmware needs prod.keys, which a .nup alone does not: leave the "
+                                          + "firmware out to play with the free fonts, or give your prod.keys too.";
+
     public static bool IsSourceRoot(string target) =>
         !string.IsNullOrWhiteSpace(target) &&
         File.Exists(Path.Combine(target, "launcher", "KarPurLauncher.csproj")) &&
@@ -94,7 +101,7 @@ class Builder
         };
         var arguments = new List<string> { Path.Combine(root, "tools", "setup_build.py"), "--base", inp.Base };
         if (inp.Update != "") arguments.AddRange(["--update", inp.Update]);
-        arguments.AddRange(["--keys", inp.Keys]);
+        if (inp.Keys != "") arguments.AddRange(["--keys", inp.Keys]);   // none for a NUP alone (unencrypted)
         foreach (var a in arguments)
             psi.ArgumentList.Add(a);
         if (inp.Dlc != "") { psi.ArgumentList.Add("--dlc"); psi.ArgumentList.Add(inp.Dlc); }
