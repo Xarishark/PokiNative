@@ -139,7 +139,8 @@ partial class MainForm : Form
           ("dlss4k", "NVIDIA DLSS 4K (supersampling)"), ("fsr2", "AMD FSR 2 (to window)"),
           ("fsr3", "AMD FSR 3.1.4 (experimental, to window)") };
     static readonly (string, string)[] AntiAliasings =
-        { ("0", "Game's own"), ("1", "NVIDIA DLAA (RTX)"), ("2", "AMD FSR 2") };
+        { ("0", "Game's own"), ("1", "NVIDIA DLAA (RTX)"), ("2", "AMD FSR 2"),
+          ("3", "AMD FSR 3.1.4 (game resolution, experimental)") };
     static readonly (string, string)[] FrameGens =
         { ("0", "Off"), ("2", "2x (DLSS Frame Generation)"), ("3", "3x (RTX 50)"), ("4", "4x (RTX 50)") };
     static readonly (string, string)[] GpuAuto = { ("", "Automatic (best card)") };
@@ -614,11 +615,12 @@ partial class MainForm : Form
         string up = Value(upscaler);
         ShowRow(sharpness.Parent!, up == "fsr");
         ShowRow(dlssModel, Value(antiAliasing) == "1" || up.StartsWith("dlss"));
-        upscalerNote.Text = up == "fsr3"
-            ? "Experimental: FSR 3 has caused a crash in a test report. It does not include frame generation. "
-              + "To upscale, choose a Render scale below the window size; keep this off for normal play."
+        bool fsr3 = Value(antiAliasing) == "3" || up == "fsr3";
+        upscalerNote.Text = fsr3
+            ? "Experimental: FSR 3 has caused a crash in a test report and does not include frame generation. "
+              + "Anti-aliasing outputs at game resolution; Upscaling outputs at window size. To upscale, use a lower render scale. Keep it off for normal play."
             : "";
-        ShowRow(upscalerNote, up == "fsr3");
+        ShowRow(upscalerNote, fsr3);
     }
 
     // DLAA, DLSS upscaling and DLSS Frame Generation need an NVIDIA RTX card: locked (not just hidden, so it is clear
@@ -1152,12 +1154,19 @@ partial class MainForm : Form
         Select(present, built ? ini.Get("vk_present") : null, "mailbox");
         loadingGame = true;
         bool fsr3On = built && ini.Get("fsr3") == "1";
+        bool fsr3ToWindow = fsr3On && ini.Get("fsr3_out") == "window";
         bool fsr2On = built && !fsr3On && ini.Get("fsr2") == "1";
-        Select(antiAliasing, fsr3On ? "0" : fsr2On ? "2" : built ? ini.Get("dlaa") : null, "0");
+        Select(antiAliasing, fsr3On && !fsr3ToWindow ? "3" : fsr2On ? "2" : built ? ini.Get("dlaa") : null, "0");
         string dlssOut = built ? ini.Get("dlss_out") ?? "game" : "game";
-        Select(upscaler, fsr3On ? "fsr3" : fsr2On && ini.Get("fsr2_out") == "window" ? "fsr2"
-            : !fsr2On && dlssOut == "window" ? "dlss" : !fsr2On && dlssOut == "3840x2160" ? "dlss4k"
-            : built ? ini.Get("upscaler") : null, "fsr");
+        string? savedUpscaler = built ? ini.Get("upscaler") : null;
+        if (fsr3ToWindow) savedUpscaler = "fsr3";
+        else if (!fsr3On)
+        {
+            if (fsr2On && ini.Get("fsr2_out") == "window") savedUpscaler = "fsr2";
+            else if (dlssOut == "window") savedUpscaler = "dlss";
+            else if (dlssOut == "3840x2160") savedUpscaler = "dlss4k";
+        }
+        Select(upscaler, savedUpscaler, "fsr");
         Select(opMode, built ? ini.Get("operation_mode") : null, "docked");
         Select(dlssModel, built ? ini.Get("dlaa_preset") : null, "5");
         Select(frameGen, built && !fsr3On ? ini.Get("framegen") : null, "0");
@@ -1242,7 +1251,7 @@ partial class MainForm : Form
     {
         if (dlssDownloading || frameGenDownloading) return;
         if (targetBox.Text == "" || !File.Exists(Builder.Exe(targetBox.Text))) { dlssNote.Text = ""; return; }
-        if (Value(upscaler) == "fsr3") { dlssNote.Text = ""; return; }
+        if (Value(upscaler) == "fsr3" || Value(antiAliasing) == "3") { dlssNote.Text = ""; return; }
         if (Value(antiAliasing) == "2")
         {
             dlssNote.Text = "AMD FSR 2 is included with PokiNative. Moving Pokémon, foliage and effects may leave trails until their motion is tracked separately.";
@@ -1324,19 +1333,20 @@ partial class MainForm : Form
             ini.SetDefault("display", "gpu_name", Value(gpu), Value(gpu) != "");
             ini.Set("display", "gpu_index", "");   // clears a stale manual TOTK_GPU_INDEX: both set at once can match no device
             string up = Value(upscaler);
-            bool fsr3 = up == "fsr3";
+            string aa = Value(antiAliasing);
+            bool fsr3 = aa == "3" || up == "fsr3";
             string presentUpscaler = up.StartsWith("dlss") || up == "fsr2" || fsr3 ? "fsr" : up;
             ini.SetDefault("display", "upscaler", presentUpscaler, up != "fsr");
             ini.SetDefault("display", "operation_mode", Value(opMode), Value(opMode) != "docked");
-            string dlaa = !fsr3 && Value(antiAliasing) == "1" ? "1" : "0";
+            string dlaa = !fsr3 && aa == "1" ? "1" : "0";
             ini.SetDefault("display", "dlaa", dlaa, dlaa != "0");
-            string fsr2 = !fsr3 && Value(antiAliasing) == "2" ? "1" : "0";
+            string fsr2 = !fsr3 && aa == "2" ? "1" : "0";
             ini.SetDefault("display", "fsr2", fsr2, fsr2 != "0");
             string fsr2Out = up == "fsr2" ? "window" : "game";
             ini.SetDefault("display", "fsr2_out", fsr2Out, fsr2Out != "game");
             ini.SetDefault("display", "fsr3", fsr3 ? "1" : "0", fsr3);
-            string fsr3Out = fsr3 ? "window" : "game";
-            ini.SetDefault("display", "fsr3_out", fsr3Out, fsr3);
+            string fsr3Out = up == "fsr3" ? "window" : "game";
+            ini.SetDefault("display", "fsr3_out", fsr3Out, fsr3Out != "game");
             string dlssOut = up == "dlss" ? "window" : up == "dlss4k" ? "3840x2160" : "game";
             ini.SetDefault("display", "dlss_out", dlssOut, dlssOut != "game");
             ini.SetDefault("display", "dlaa_preset", Value(dlssModel), Value(dlssModel) != "5");

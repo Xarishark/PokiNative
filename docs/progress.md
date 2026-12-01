@@ -2,7 +2,7 @@
 
 ## Exposing experimental FSR 3 in the Windows launcher (2026-12-01)
 
-- Added **AMD FSR 3.1.4 (experimental, to window)** to the Windows launcher's Upscaling menu. Selecting it writes `fsr3=1` and `fsr3_out=window`, disables conflicting FSR 2/DLAA and frame-generation settings, and shows a warning that a crash was reported, frame generation is not included, and the render scale must be below the window size to upscale. Loading an existing `fsr3=1` setting selects the new option; saving another mode clears FSR 3. It remains off by default.
+- Added **AMD FSR 3.1.4 (experimental)** to both the Windows launcher's Anti-aliasing and Upscaling menus. Anti-aliasing selects `fsr3=1` with `fsr3_out=game`; Upscaling selects `fsr3=1` with `fsr3_out=window`. Both disable conflicting FSR 2/DLAA and frame-generation settings and show a warning about the reported crash, missing frame generation, and lower render-scale requirement. Existing FSR 3 settings load into the matching choice; saving another mode clears FSR 3. It remains off by default.
 - Changed files: [launcher/MainForm.cs](../launcher/MainForm.cs), [docs/launcher.md](launcher.md), and [docs/progress.md](progress.md).
 - Verification: `python tools/check_launcher.py` passed all checks, `dotnet build launcher\KarPurLauncher.csproj --no-restore --verbosity:minimal` succeeded with 0 warnings and 0 errors, and `git diff --check` passed.
 - Limitations: this only exposes the existing runtime setting; it does not fix the reported FSR 3 access violation. The option is for the Windows launcher only; the Linux launcher remains unchanged while Linux linking and gameplay are unverified. No interactive UI or game-session test was performed, and no game files were accessed.
