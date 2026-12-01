@@ -409,9 +409,10 @@ partial class MainForm : Form
         FileRow(grid, "Update (.nsp; required unless using .nup)", updateBox, () => PickFile(updateBox, "Update as NSP|*.nsp"));
         FileRow(grid, "DLC (.nsp, optional)", dlcBox, () => PickFile(dlcBox, "DLC as NSP|*.nsp"));
         FileRow(grid, "prod.keys", keysBox, () => PickFile(keysBox, "Keys|*.keys|All files|*.*"));
-        // Optional: the console's system NCAs for the shared fonts, when the base game is an NSP or an XCI converted from
-        // one, which lacks them (issue #18).
-        FileRow(grid, "Firmware folder (NSP or converted XCI)", firmwareBox, PickFirmware);
+        // Optional: the console's system NCAs (a folder, or a .zip typed in) for the shared fonts, when the base game is
+        // an NSP or NUP, or an XCI converted from one, which lacks them (issue #18). Without it an NSP or NUP uses the free
+        // fallback fonts.
+        FileRow(grid, "Firmware folder or .zip (optional)", firmwareBox, PickFirmware);
         FileRow(grid, "Target folder", targetBox, PickFolder);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, BackColor = Theme.Card, Margin = new Padding(0) };
@@ -951,7 +952,8 @@ partial class MainForm : Form
         using var d = new FolderBrowserDialog
         {
             Description = "The folder with your console's system files (.nca), e.g. an emulator's nand\\system\\Contents\\registered. " +
-                          "Required for .nsp or .nup base games; an XCI includes these shared fonts.",
+                          "Optional: without it an .nsp or .nup uses free fonts (no button icons); an XCI includes " +
+                          "the console's fonts. A firmware .zip can be typed into the field instead.",
             UseDescriptionForTitle = true,
         };
         if (Directory.Exists(firmwareBox.Text)) d.InitialDirectory = firmwareBox.Text;
@@ -974,10 +976,8 @@ partial class MainForm : Form
         bool xci = baseBox.Text.EndsWith(".xci", StringComparison.OrdinalIgnoreCase);
         if (!nup && !nsp && !xci)
             return "The base game must be an .xci, .nsp, or .nup file.";
-        if (firmwareBox.Text != "" && !Directory.Exists(firmwareBox.Text))
-            return "The firmware folder was not found. Leave it empty for an XCI base game.";
-        if ((nsp || nup) && firmwareBox.Text == "")
-            return "An .nsp or .nup does not include the shared system fonts. Choose the folder with your console's system files (.nca).";
+        if (firmwareBox.Text != "" && !Builder.FirmwareFound(firmwareBox.Text))
+            return "The firmware folder or .zip was not found. Leave it empty to use the free fallback fonts.";
         if (nup && updateBox.Text != "")
             return "The NUP package already supplies the game update. Clear the separate update field.";
         if (!nup && (!File.Exists(updateBox.Text) || !updateBox.Text.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase)))
@@ -1011,7 +1011,7 @@ partial class MainForm : Form
             Log = s => BeginInvoke(() => { if (log.TextLength > 2_000_000) log.Clear(); log.AppendText(s + Environment.NewLine); }),
         };
         string? error;
-        try { error = await b.Run(inputs, repair, cancel.Token); }
+        try { error = await b.Run(inputs, repair, cancel.Token); if (error != null && b.InputProblem != null) error = b.InputProblem; }
         catch (OperationCanceledException) { error = "Stopped. The next Build goes on where it stopped."; }
         catch (Exception e) { error = e.Message; }
         cancel = null;

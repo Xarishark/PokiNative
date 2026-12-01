@@ -55,6 +55,11 @@ static class Program
         return 1;
     }
 
+    // An input the player chose is wrong: RecompLauncher's "wrong-input <id> <reason>" line, with the id of the input in
+    // recomplauncher.json (update, firmware), as the last line before the exit code 1. Easy Setup then marks that input
+    // wrong with the reason and asks for it again; run by hand, the line still says what to fix.
+    static int WrongInput(string input, string reason) => Fail($"wrong-input {input} {reason}");
+
     // Build from an external launcher using the same installer as the Setup tab.
     // Paths are passed as individual arguments and may contain spaces.
     static int Prepare(string[] args)
@@ -71,13 +76,18 @@ static class Program
         bool nsp = inp.Base.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase);
         bool xci = inp.Base.EndsWith(".xci", StringComparison.OrdinalIgnoreCase);
         if (!nup && !nsp && !xci) return Fail("The base game must be an .xci, .nsp, or .nup file.");
-        if (nup && inp.Update != "") return Fail("The NUP package already supplies the game update; do not select a separate update.");
-        if (!nup && !File.Exists(inp.Update)) return Fail("The update (.nsp) given with --update was not found.");
+        // The update is optional in recomplauncher.json, since a NUP brings its own: these name it as the wrong input.
+        if (nup && inp.Update != "") return WrongInput("update", "The NUP package already supplies the game update; do not select a separate update.");
+        if (!nup && !File.Exists(inp.Update))
+            return WrongInput("update", inp.Update == "" ? "An .xci or .nsp base game needs its 4.0.0 update (.nsp)."
+                                                         : "The update (.nsp) given with --update was not found.");
         if (!File.Exists(inp.Keys)) return Fail("The prod.keys given with --keys was not found.");
         if (inp.Dlc != "" && !File.Exists(inp.Dlc)) return Fail("The DLC file given with --dlc was not found.");
-        if (inp.Firmware != "" && !Directory.Exists(inp.Firmware)) return Fail("The firmware folder given with --firmware was not found.");
-        if ((nsp || nup) && inp.Firmware == "")
-            return Fail("An NSP or NUP base game needs --firmware <folder> with your console's system NCA files.");
+        // --firmware is optional: without it an NSP or NUP base game uses the free fallback fonts.
+        if (inp.Firmware != "" && !Builder.FirmwareFound(inp.Firmware))
+            return WrongInput("firmware", File.Exists(inp.Firmware)
+                ? "That file is not a .zip: choose a folder of your console's system NCA files or a .zip of one."
+                : "The firmware given with --firmware was not found: choose a folder of your console's system NCA files or a .zip of one.");
         if (inp.Target == "") return Fail("No target folder.");
 
         string status = "Starting";
@@ -91,7 +101,9 @@ static class Program
         string? error;
         try { error = builder.Run(inp, false, CancellationToken.None).GetAwaiter().GetResult(); }
         catch (Exception e) { error = e.Message; }
-        if (error != null) return Fail(error);
+        if (error != null)
+            return builder.InputName != null && builder.InputProblem != null
+                ? WrongInput(builder.InputName, builder.InputProblem) : Fail(error);
         Builder.NoteBuilt(inp.Target);
         percent = 100;
         status = "Ready";

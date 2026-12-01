@@ -4,7 +4,7 @@ Mit dem Launcher baust du das Spiel ohne Befehle. Er braucht keine Installation 
 
 ## Was du brauchst
 - *Pokémon Karmesin* oder *Purpur* von deiner eigenen Konsole:
-  - das **Grundspiel als `.xci` oder `.nsp`**. Bei `.nsp` brauchst du zusätzlich den Firmware-Ordner deiner Konsole mit den Systemschriften. Das gilt auch für eine aus `.nsp` umgewandelte `.xci`, falls ihr die Schriften fehlen.
+  - das **Grundspiel als `.xci`, `.nsp` oder `.nup`**. Bei `.nsp` und `.nup` kannst du zusätzlich die Firmware deiner Konsole angeben (Ordner oder `.zip`), dann kommen die Systemschriften der Konsole mit den Tastensymbolen von dort. Ohne Firmware nimmt PokiNative freie Schriften (Noto Sans, Noto Sans CJK); die Tastensymbole im Text bleiben dann leer. Das gilt auch für eine aus `.nsp` umgewandelte `.xci`, falls ihr die Schriften fehlen.
   - das **Update 4.0.0 als `.nsp`**
   - das **DLC als `.nsp`**, wenn du es hast (optional)
 - `prod.keys` von derselben Konsole
@@ -27,9 +27,9 @@ Den Launcher kannst du jederzeit schließen oder den Bau mit **Cancel** abbreche
 
 ## RecompLauncher (zusätzlicher Startweg)
 
-Der RecompLauncher-Eintrag unterstützt Windows und Linux. Das Manifest `recomplauncher.json` fragt das Grundspiel als `.xci`, das Update und `prod.keys` ab; DLC ist optional. Danach startet derselbe PokiNative-Bau ohne geöffnete Launcher-Oberfläche und RecompLauncher kann das Spiel direkt starten. Einstellungen, Spielstände und Logs sind ebenfalls eingebunden. Installationspfade mit Leerzeichen sind erlaubt.
+Der RecompLauncher-Eintrag unterstützt Windows und Linux. Das Manifest `recomplauncher.json` fragt das Grundspiel als `.xci`, `.nsp` oder `.nup`, das Update (nicht bei `.nup`) und `prod.keys` ab; DLC ist optional. Danach startet derselbe PokiNative-Bau ohne geöffnete Launcher-Oberfläche und RecompLauncher kann das Spiel direkt starten. Einstellungen, Spielstände und Logs sind ebenfalls eingebunden. Installationspfade mit Leerzeichen sind erlaubt.
 
-RecompLaunchers derzeitiges Eingabeformat bietet keinen Firmware-Ordner an. Deshalb ist dort nur ein `.xci`-Grundspiel auswählbar; für ein `.nsp`-Grundspiel mit Firmware verwende im PokiNative Launcher den Tab **Setup**. Ein vollständiger Einrichtungs- und Spieltest über RecompLauncher steht noch aus.
+Die Firmware (Ordner oder `.zip`, optional, nur für `.nsp` und `.nup`) fragt erst ein RecompLauncher mit der neuen Eingabe-Rolle `other` ab (elripalda/RecompLauncher#861); ältere Versionen zeigen die Zeile nicht, dann baut ein `.nsp` oder `.nup` mit den freien Schriften. Eine Firmware ohne Systemschriften meldet der Bau mit `wrong-input firmware <Grund>`, und RecompLauncher fragt sie neu ab. Ein vollständiger Einrichtungs- und Spieltest über RecompLauncher steht noch aus.
 
 ## Bedienung mit Controller
 

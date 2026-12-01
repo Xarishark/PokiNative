@@ -77,8 +77,19 @@ static class BundledFiles
     }
 }
 
+// An input the player chose is wrong (setup_build.py "INPUT <input> <reason>", such as a firmware without system font
+// files): Input names it, the message is the reason for the player.
+sealed class InputProblemException(string input, string reason) : IOException(reason)
+{
+    public string Input { get; } = input;
+}
+
 static class Install
 {
+    // The firmware for the shared fonts: a folder of the console's system NCAs, or a .zip of one.
+    public static bool FirmwareFound(string path) =>
+        Directory.Exists(path) || (File.Exists(path) && path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+
     static readonly Dictionary<string, (string Text, int Weight)> Steps = new()
     {
         ["check"] = ("Checking the game files", 1),
@@ -288,12 +299,15 @@ static class Install
         string[] plan = [];
         int before = 5, weight = 0, totalWeight = 1;
         string status = "Building PokiNative";
+        string? inputName = null, inputProblem = null;
         void Report(string line)
         {
             lock (writer) writer.WriteLine(line);
             log(line);
             string[] parts = line.Split(' ', 4);
-            if (parts[0] == "PLAN" && parts.Length >= 2)
+            if (parts[0] == "INPUT" && line.Split(' ', 3) is { Length: 3 } input)
+                (inputName, inputProblem) = (input[1], input[2]);
+            else if (parts[0] == "PLAN" && parts.Length >= 2)
             {
                 plan = parts[1].Split(',');
                 totalWeight = Math.Max(1, plan.Sum(step => Steps.GetValueOrDefault(step).Weight));
@@ -313,7 +327,11 @@ static class Install
                 progress?.Invoke((before + weight * Math.Clamp(percent, 0, 100) / 100) / 100.0, status);
             }
         }
-        await Run(python, arguments, root, Report, cancel);
+        try { await Run(python, arguments, root, Report, cancel); }
+        catch (IOException) when (inputName != null && inputProblem != null)
+        {
+            throw new InputProblemException(inputName, inputProblem);
+        }
         if (!File.Exists(Game(root))) throw new IOException("The build did not create a game executable.");
         File.WriteAllText(BuildRevisionFile(root), Program.GameBuildRevision);
         File.WriteAllText(Path.Combine(root, ".karpur-linux-version"), Program.Version);

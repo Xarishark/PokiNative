@@ -39,18 +39,25 @@ def main():
              mock.patch.object(setup_build, 'XLATE', xlate), \
              mock.patch.object(setup_build, 'FREE_GB', 0), \
              mock.patch.object(setup_build.shutil, 'disk_usage', return_value=free):
+            # Without firmware a NUP sets up with the free fallback fonts, and the fonts step is left out.
+            args.firmware = None
             setup_build.check(args)
             config = (project / 'config.local.toml').read_text(encoding='utf-8')
             assert 'update = ""' in config
             assert str(nup_path) in config and str(firmware) not in config
+            assert not setup_build.fonts_source(args)
+            assert 'fonts' not in setup_build.plan({'done': []}, setup_build.fonts_source(args))
 
-            args.firmware = None
+            # A firmware folder without the system font titles is refused, naming the firmware input.
+            args.firmware = firmware
             try:
                 setup_build.check(args)
-            except setup_build.StepError as error:
-                assert 'shared system fonts' in str(error)
+            except setup_build.InputError as error:
+                assert error.input == 'firmware' and 'has no system font files' in str(error), str(error)
             else:
-                raise AssertionError('NUP without firmware was accepted')
+                raise AssertionError('a firmware folder without font files was accepted')
+            assert setup_build.fonts_source(args)
+            assert 'fonts' in setup_build.plan({'done': []}, setup_build.fonts_source(args))
 
             args.firmware = firmware
             args.update = temporary / 'update.nsp'
@@ -79,6 +86,14 @@ def main():
                 assert 'needs its separate update' in str(error)
             else:
                 raise AssertionError('XCI without an update was accepted')
+            assert setup_build.fonts_source(args), 'an XCI carries the system fonts'
+
+            # A base game as NSP without firmware sets up too (free fallback fonts).
+            nsp = temporary / 'game.nsp'
+            nsp.write_bytes(b'PFS0')
+            args.base, args.update, args.firmware = nsp, update, None
+            setup_build.check(args)
+            assert not setup_build.fonts_source(args)
 
     print('test_setup_nup: OK')
 

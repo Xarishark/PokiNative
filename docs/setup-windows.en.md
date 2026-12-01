@@ -5,7 +5,7 @@ Deutsche Fassung: [setup-windows.md](setup-windows.md).
 This guide takes you from an empty PC to the running game, with no prior knowledge needed. You build everything yourself from your own game.
 
 **What you need:**
-- Either *Pokémon Violet* with update **4.0.0** as an XCI/NSP plus its separate update NSP, or an updated `.nup` package. You also need `prod.keys` and your console's firmware folder for NSP/NUP shared fonts. RecompLauncher setup accepts XCI only; NUP is supported by PokiNative's own launcher and manual setup. How to get these is not covered here. Scarlet and other versions are not tested.
+- Either *Pokémon Violet* with update **4.0.0** as an XCI/NSP plus its separate update NSP, or an updated `.nup` package. You also need `prod.keys`. For NSP/NUP your console's firmware (a folder of its system NCAs, or a `.zip` of one) is optional: it gives the console's own shared fonts; without it the game uses free fonts and the controller button icons in its text stay blank. How to get these is not covered here. Scarlet and other versions are not tested.
 - Windows and a graphics card with a current Vulkan driver.
 - About **30 GB of free space** during setup. About 12 GB stay in use afterwards.
 - About 1 to 2 hours, most of it waiting.
@@ -122,9 +122,9 @@ copy config.example.toml config.local.toml
 notepad config.local.toml
 ```
 
-Enter the **paths** to the base game, the update and `prod.keys`, and save. For a NUP package, set `update = ''`; the package supplies the game update. For NSP/NUP, select your firmware folder in the launcher or pass it to the setup tools. If you have no separate DLC, write `dlc = []`. Git ignores this file, so it stays with you.
+Enter the **paths** to the base game, the update and `prod.keys`, and save. For a NUP package, set `update = ''`; the package supplies the game update. For NSP/NUP, you may select your firmware (folder or `.zip`) in the launcher or pass it to the setup tools. If you have no separate DLC, write `dlc = []`. Git ignores this file, so it stays with you.
 
-For NUP or NSP manual setup, you need to supply your firmware folder when extracting the shared fonts. For an XCI, the system fonts come from the cartridge image and no firmware argument is needed.
+For NUP or NSP manual setup, supply your firmware folder or `.zip` when extracting the shared fonts, or skip that step to use the free fallback fonts (no button icons). For an XCI, the system fonts come from the cartridge image and no firmware argument is needed.
 
 ## 5. Unpack the game files
 
@@ -142,9 +142,9 @@ Get the system fonts (a few seconds):
 .venv\Scripts\python tools\extract_fonts.py --firmware "D:\Switch\Firmware\registered"
 ```
 
-Expected output: among others, six lines from `font 0 standard: ... bytes` to `font 5 nintendo-extension: ... bytes`.
+Expected output: among others, six lines from `font 0 standard: ... bytes` to `font 5 nintendo-extension: ... bytes`. A firmware `.zip` works the same way (`--firmware "D:\Switch\Firmware.zip"`). If the last line says `error: That folder has no system font files (titles 0100000000000810-814)`, the folder is not your console's firmware.
 
-If your base game is an XCI, run the command without `--firmware`:
+If your base game is an XCI, run the command without `--firmware`. For an NSP or NUP without firmware it prints that the game uses the free fallback fonts, and extracts nothing:
 
 ```
 .venv\Scripts\python tools\extract_fonts.py

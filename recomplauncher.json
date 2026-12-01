@@ -6,14 +6,15 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your own Pokémon Scarlet or Violet cartridge dump (.xci)",
+      "label": "Your own Pokémon Scarlet or Violet: cartridge dump (.xci), eShop copy (.nsp) or .nup package",
       "role": "game",
-      "formats": [{ "type": "file", "extensions": ["xci"], "requires": ["keys"] }]
+      "formats": [{ "type": "file", "extensions": ["xci", "nsp", "nup"], "requires": ["keys"] }]
     },
     {
       "id": "update",
-      "label": "Pokémon Scarlet or Violet update 4.0.0 (.nsp)",
+      "label": "Pokémon Scarlet or Violet update 4.0.0 (.nsp): needed for an .xci or .nsp, not for a .nup",
       "role": "update",
+      "optional": true,
       "formats": [{ "type": "file", "extensions": ["nsp"], "requires": ["keys"] }]
     },
     {
@@ -28,6 +29,14 @@
       "label": "prod.keys from your own Nintendo Switch",
       "role": "key",
       "shared": "switch.prod-keys"
+    },
+    {
+      "id": "firmware",
+      "label": "Only for an .nsp or .nup: your Switch's firmware (a folder of .nca files, or a .zip of one)",
+      "help": "Not needed for an .xci. Gives the console's own system fonts with the button icons; without it an .nsp or .nup plays with free fonts and the button icons stay blank.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "folder" }, { "type": "file", "extensions": ["zip"] }]
     }
   ],
   "start": {
@@ -38,7 +47,7 @@
     "program": ["KarPur-Launcher.exe", "KarPur-Linux-Launcher.AppImage", "KarPur-Launcher-Linux"],
     "args": [
       "--prepare", "--game={input:game}", "--update={input:update}",
-      "--keys={input:keys}", "--dlc={input:dlc}", "--target", "{install}"
+      "--keys={input:keys}", "--dlc={input:dlc}", "--firmware={input:firmware}", "--target", "{install}"
     ],
     "label": "Build PokiNative from your own game files",
     "done": ["{install}/.karpur-recomp-ready"]
