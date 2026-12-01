@@ -64,7 +64,7 @@ The **PokiNative Launcher** does all the building for you.
 | 🟢 | ***Pokémon Scarlet*, base game as `.xci`** | Works according to community reports; not tested by the maintainer |
 | 🟢 | **DLC as `.nsp`** (optional) | Confirmed working, including the story areas |
 | 🟢 | **Firmware 22.5.0** used in testing for `.nsp` | The maintainer cant confirm other versions 
-| 🟡 | **Base game as `.nsp`** (an eShop copy, or an `.xci` converted from nsp causes errors) | Merges with the update since launcher. It also needs a **firmware folder**: the system fonts come from the cartridge image, so an eShop copy takes them from your console's system files (the launcher's *Firmware folder*) |
+| 🟡 | **Base game as `.nsp`** (an eShop copy, or an `.xci` converted from nsp causes errors) | Merges with the update since launcher. The system fonts come from the cartridge image, so an eShop copy takes them from your console's firmware (the launcher's optional *Firmware folder or .zip*). Without firmware it uses free fonts (Noto Sans, Noto Sans CJK) and the controller button icons in text stay blank |
 | 🔴 | Other updates than 4.0.0 | Not supported |
 
 You also need **`prod.keys`** from the same console.
@@ -179,7 +179,7 @@ Its texts are in English, German and Russian.
 
 1. **Download** `KarPur-Launcher-Windows-x86_x64.exe` for Windows or `PokiNative-0.4.6.9-linux-x86_64.AppImage` for Linux from the [releases page](https://github.com/privacymatters42069-del/PokiNative/releases). Windows may warn that the file is unknown, because it is not signed: choose *More info* → *Run anyway*. Linux instructions are in the [AppImage guide](docs/launcher-linux.md).
 2. **Choose your files** in the *Setup* tab:
-   - the base game (`.xci`, or an eShop `.nsp` together with a *Firmware folder*)
+   - the base game (`.xci`, an eShop `.nsp` or a `.nup`; for `.nsp` and `.nup` optionally your console's firmware as a folder or a `.zip`, for the console's own fonts with the button icons)
    - the update and DLC (`.nsp`)
    - `prod.keys`
    - a target folder with at least 30 GB free; spaces in its path are supported
@@ -194,16 +194,16 @@ Your dumps, your keys and the built game stay on your PC. A guide in German is i
 
 ### Use RecompLauncher
 
-- Install PokiNative from its page in RecompLauncher, then provide your own `.xci`, the 4.0.0 update, and `prod.keys` from your console; DLC is optional. RecompLauncher runs PokiNative's normal build in the background and starts the game when it finishes. Its setup supports XCI base games only (Experimental .nsp and .nup support coming!)
+- Install PokiNative from its page in RecompLauncher, then provide your own `.xci`, `.nsp` or `.nup`, the 4.0.0 update (not for a `.nup`), and `prod.keys` from your console; DLC is optional. RecompLauncher runs PokiNative's normal build in the background and starts the game when it finishes. For an `.nsp` or `.nup`, a RecompLauncher version with the new "other" input also asks for your console's firmware (a folder or a `.zip`, optional); without it the game uses free fonts and the button icons stay blank.
 
 
 
 ## Troubleshooting
 
 <details>
-<summary><b>The build stops with an error about the firmware or the "shared fonts" folder</b></summary>
+<summary><b>The build stops with an error about the firmware, or the button icons in the game's text are blank</b></summary>
 
-Your base game is an `.nsp`, or an `.xci` converted from one. The game's system fonts come from the cartridge image, which an eShop copy does not have. In the launcher's *Setup*, choose your console's system files as **Firmware folder**: the folder with the `.nca` files of your console's system, for example an emulator's `nand\system\Contents\registered`. Then press **Build** again. A cartridge dump (`.xci`) needs no firmware folder.
+Your base game is an `.nsp` or `.nup`, or an `.xci` converted from one. The game's system fonts come from the cartridge image, which an eShop copy does not have. Without firmware PokiNative uses free fonts (Noto Sans and Noto Sans CJK), so the game plays, but the controller button icons in its text stay blank: those exist only in the console's own font. For the console's fonts, choose your console's firmware in the launcher's *Setup* as **Firmware folder or .zip**: the folder with the `.nca` files of your console's system, for example an emulator's `nand\system\Contents\registered`, or a `.zip` of it. Then press **Build** again. If the build says the folder or `.zip` has no system font files, it is not your console's firmware (titles 0100000000000810-814 are missing). A cartridge dump (`.xci`) needs no firmware.
 </details>
 
 <details>

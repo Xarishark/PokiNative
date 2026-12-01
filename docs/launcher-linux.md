@@ -32,7 +32,7 @@ If your system cannot mount AppImages with FUSE, use the extraction fallback:
 
 ## Set up the game
 
-In **Setup**, choose an installation folder and select your own base game and `prod.keys`. For an XCI or NSP base game, also select its 4.0.0 update; an NSP additionally needs your console's firmware folder. A RecompLauncher `.nup` contains the selected game title and update, so do not select a separate update; it needs the firmware folder for shared fonts. DLC may be in the NUP or selected as a separate NSP. **Install / update / repair** extracts the embedded source package and runs the build steps. Completed steps are reused on the next attempt.
+In **Setup**, choose an installation folder and select your own base game and `prod.keys`. For an XCI or NSP base game, also select its 4.0.0 update. A RecompLauncher `.nup` contains the selected game title and update, so do not select a separate update. For an NSP or NUP you may also select your console's firmware, a folder or a `.zip`, for the console's own system fonts; without it the game uses free fonts (Noto Sans, Noto Sans CJK) and the controller button icons in its text stay blank. DLC may be in the NUP or selected as a separate NSP. **Install / update / repair** extracts the embedded source package and runs the build steps. Completed steps are reused on the next attempt.
 
 The AppImage includes Python 3.14 and its required packages, SDL3, hactool, the shader translator, a portable Zig/Clang compiler, Ninja, and the Vulkan, Opus, VPX, and Zstd development libraries needed to build the game. Installing the game on Steam Deck does not require `apt` or `pacman` commands. The first build still needs time and free disk space. Graphics output uses your system's Vulkan driver.
 
@@ -44,7 +44,7 @@ After installation, **Setup > Clean setup files** can remove the generated C, co
 
 ## RecompLauncher
 
-The Linux release includes `recomplauncher.json` both at the AppImage root and beside the folder-package launcher. RecompLauncher supports the XCI + update + `prod.keys` workflow, with optional DLC. It cannot request the firmware folder needed by NSP or NUP inputs, so use an XCI with RecompLauncher. The regular Linux Setup page supports NUP when you also select your console's firmware folder.
+The Linux release includes `recomplauncher.json` both at the AppImage root and beside the folder-package launcher. RecompLauncher takes an XCI, NSP or NUP with `prod.keys`, the update for an XCI or NSP, and optional DLC. A RecompLauncher with the "other" input role (elripalda/RecompLauncher#861) also asks for the optional firmware, a folder or a `.zip`; older versions don't show it, and an NSP or NUP then builds with the free fonts. A firmware without the system font titles stops the setup with `wrong-input firmware <reason>`, so RecompLauncher asks for it again.
 
 ## Steam Deck controls
 
