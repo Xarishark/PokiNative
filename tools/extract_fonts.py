@@ -5,6 +5,10 @@ Traditional, Korean, Nintendo extension). They are not in the game's files but i
 0100000000000810..814. A game card carries the system update it needs, so the base game XCI named in
 config.local.toml holds them in its update partition; an unpacked firmware NCA directory works too (--firmware).
 
+A base game as NSP or NUP with no firmware has no source for them: then nothing is extracted, and runtime/ov_system.c
+uses the free fallback fonts of runtime/fonts (Noto Sans and Noto Sans CJK, SIL Open Font License; no Nintendo button
+icons).
+
 The work is done by MacNativeGames' extract_shared_fonts.py (tools/vendor/macnativegames, unmodified): it verifies
 every NCA FS header, all six IVFC levels and each BFTTF header. The keys file is read by that script; key values are
 never printed. The report lists font types and sizes only. runtime/ov_system.c reads the fonts from
@@ -50,7 +54,9 @@ def main():
     elif base and Path(base).suffix.lower() == '.xci':
         source = ['--xci', base]
     else:
-        sys.exit('error: the base game in config.local.toml is not an XCI; give --firmware <NCA directory>')
+        print('no firmware given and the base game is not an XCI: no system fonts to extract; the game uses the free '
+              'fallback fonts (runtime/fonts: Noto Sans, Noto Sans CJK; the Nintendo button icons stay blank)')
+        return
     a.out.parent.mkdir(parents=True, exist_ok=True)
     sys.argv = ['extract_shared_fonts.py', '--keys', keys, *source, '--output', str(a.out)]
     print('=' * 72)

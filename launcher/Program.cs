@@ -75,9 +75,8 @@ static class Program
         if (!nup && !File.Exists(inp.Update)) return Fail("The update (.nsp) given with --update was not found.");
         if (!File.Exists(inp.Keys)) return Fail("The prod.keys given with --keys was not found.");
         if (inp.Dlc != "" && !File.Exists(inp.Dlc)) return Fail("The DLC file given with --dlc was not found.");
+        // --firmware is optional: without it an NSP or NUP base game uses the free fallback fonts.
         if (inp.Firmware != "" && !Directory.Exists(inp.Firmware)) return Fail("The firmware folder given with --firmware was not found.");
-        if ((nsp || nup) && inp.Firmware == "")
-            return Fail("An NSP or NUP base game needs --firmware <folder> with your console's system NCA files.");
         if (inp.Target == "") return Fail("No target folder.");
 
         string status = "Starting";

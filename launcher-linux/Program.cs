@@ -78,10 +78,9 @@ static class Program
         if (!nup && !File.Exists(state.Update)) return Fail("The update given with --update was not found.");
         if (!File.Exists(state.Keys)) return Fail("The prod.keys file given with --keys was not found.");
         if (state.Dlc.Length > 0 && !File.Exists(state.Dlc)) return Fail("The DLC file was not found.");
+        // --firmware is optional: without it an NSP or NUP base game uses the free fallback fonts.
         if (state.Firmware.Length > 0 && !Directory.Exists(state.Firmware))
             return Fail("The firmware folder was not found.");
-        if ((nsp || nup) && state.Firmware.Length == 0)
-            return Fail("An NSP or NUP base game needs --firmware <folder> with your console's system NCA files.");
 
         void Report(double fraction, string text) =>
             Console.WriteLine($"progress {Math.Clamp(fraction, 0, 1).ToString("0.00", CultureInfo.InvariantCulture)} {text}");

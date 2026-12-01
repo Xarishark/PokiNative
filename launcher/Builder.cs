@@ -92,7 +92,8 @@ class Builder
         foreach (var a in arguments)
             psi.ArgumentList.Add(a);
         if (inp.Dlc != "") { psi.ArgumentList.Add("--dlc"); psi.ArgumentList.Add(inp.Dlc); }
-        // the shared fonts from the console's system files: a base game as NSP, or an XCI converted from one (issue #18)
+        // the shared fonts from the console's system files: optional for a base game as NSP or NUP, which then uses the
+        // free fallback fonts, and for an XCI converted from an NSP (issue #18)
         if (inp.Firmware != "") { psi.ArgumentList.Add("--firmware"); psi.ArgumentList.Add(inp.Firmware); }
         psi.Environment["PYTHONIOENCODING"] = "utf-8";
         psi.Environment["PYTHONUNBUFFERED"] = "1";
