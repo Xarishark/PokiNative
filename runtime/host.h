@@ -117,6 +117,7 @@ const char *hostfn_name(uint64_t addr);                    // name registered at
 void hostfn_seal(void);                                    // build the dispatch table (rt_dispatch_init over every
                                                            // linked module); idempotent; registration ends here
 uint64_t hostfn_calls(void);                               // host-function calls so far, all threads
+uint64_t hostfn_ns_take(void);                             // TOTK_TRACE=host: host-function time since the last take
 int hostfn_count(void);                                    // registered host functions (slots); fixed after hostfn_seal
 const char *hostfn_slot_name(int i);                       // name of slot i, NULL past the end
 void hostfn_snapshot(uint64_t *out, int n);                // call counts of the first n slots (coverage.c phases)
