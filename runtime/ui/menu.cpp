@@ -788,30 +788,29 @@ static void rows_color(void) {
 
 static void tab_graphics(float scale) {
     opt_begin("##graphics", scale);
+    opt_group(UI_MENU_GROUP_DISPLAY);
     opt_toggle("TOTK_FULLSCREEN", UI_MENU_FULLSCREEN, UI_MENU_FULLSCREEN_DESC);
     row_window_size();
-    if (row_output_res()) {
-        if (!cfg_from_env("TOTK_SVHOST_TEST")) cfg_set("TOTK_SVHOST_TEST", "1");
-        opt_save_soon();
-    }
     static const UiTextId present[] = {UI_MENU_PRESENT_MAILBOX, UI_MENU_PRESENT_VSYNC, UI_MENU_PRESENT_IMMEDIATE};
     opt_choice("TOTK_VK_PRESENT", UI_MENU_PRESENT, present, 3, UI_MENU_PRESENT_DESC, present_note());
     row_gpu();
     static const UiTextId perf[] = {UI_MENU_PERF_OFF, UI_MENU_PERF_FPS, UI_MENU_PERF_FULL};
     opt_choice("TOTK_PERF_OVERLAY", UI_MENU_PERF_OVERLAY, perf, 3, UI_MENU_PERF_OVERLAY_DESC);
+
     opt_group(UI_MENU_GRAPHICS);
-    // Violet: the game renders its scene at the output's size (no resolution or field-of-view patch sets for it,
-    // docs/progress.md 2026-11-02). The LOD bias (TOTK_LOD) stays out of the menu: trees flicker more and more with it.
-    {
-        static const char *const vals[] = {"0", "2", "4", "8", "16"};
-        const char *names[] = {menu_text(UI_MENU_OFF), "2x", "4x", "8x", "16x"};
-        opt_choice_list("TOTK_ANISO", UI_MENU_ANISO, vals, names, 5, UI_MENU_ANISO_DESC);
+    if (row_output_res()) {
+        if (!cfg_from_env("TOTK_SVHOST_TEST")) cfg_set("TOTK_SVHOST_TEST", "1");
+        opt_save_soon();
     }
+    static const UiTextId aspect[] = {UI_MENU_ASPECT_FIT, UI_MENU_ASPECT_STRETCH};
+    opt_choice("TOTK_ASPECT", UI_MENU_ASPECT, aspect, 2, UI_MENU_ASPECT_DESC);
+
+    opt_group(UI_MENU_GROUP_SCALING);
     static const UiTextId up[] = {UI_MENU_UPSCALER_FSR, UI_MENU_UPSCALER_BILINEAR};
     opt_choice("TOTK_UPSCALER", UI_MENU_UPSCALER, up, 2, UI_MENU_UPSCALER_DESC);
     opt_slider("TOTK_SHARPNESS", UI_MENU_SHARPNESS, 0, 100, UI_MENU_SHARPNESS_DESC, 5, "%.0f %%");
-    static const UiTextId aspect[] = {UI_MENU_ASPECT_FIT, UI_MENU_ASPECT_STRETCH};
-    opt_choice("TOTK_ASPECT", UI_MENU_ASPECT, aspect, 2, UI_MENU_ASPECT_DESC);
+
+    opt_group(UI_MENU_GROUP_TEMPORAL);
     static const UiTextId on_off[] = {UI_MENU_OFF, UI_MENU_ON};
     if (opt_choice("TOTK_DLAA", UI_MENU_DLAA, on_off, 2, UI_MENU_DLAA_DESC)) {
         if (cfg_bool("TOTK_DLAA")) {
@@ -845,10 +844,14 @@ static void tab_graphics(float scale) {
     const char *preset_names[] = {menu_text(UI_MENU_DLSS_CNN), menu_text(UI_MENU_DLSS_TRANSFORMER)};
     opt_choice_list("TOTK_DLAA_PRESET", UI_MENU_DLAA_PRESET, preset_values, preset_names, 2,
                     UI_MENU_DLAA_PRESET_DESC);
+
+    opt_group(UI_MENU_GROUP_FRAMEGEN);
     static const char *const framegen_values[] = {"0", "2", "3", "4"};
     const char *framegen_names[] = {menu_text(UI_MENU_OFF), menu_text(UI_MENU_FRAMEGEN_2X),
                                     menu_text(UI_MENU_FRAMEGEN_3X), menu_text(UI_MENU_FRAMEGEN_4X)};
     opt_choice_list("TOTK_FRAMEGEN", UI_MENU_FRAMEGEN, framegen_values, framegen_names, 4, UI_MENU_FRAMEGEN_DESC);
+
+    opt_group(UI_MENU_GROUP_DETAIL);
     static const UiTextId levels[] = {UI_MENU_OFF, UI_MENU_QUALITY_LOW, UI_MENU_QUALITY_MEDIUM, UI_MENU_QUALITY_HIGH};
     opt_choice("TOTK_AO", UI_MENU_AO, levels, 4, UI_MENU_AO_DESC);
     opt_choice("TOTK_INDIRECT_LIGHT", UI_MENU_INDIRECT_LIGHT, levels, 4, UI_MENU_INDIRECT_LIGHT_DESC);
@@ -857,6 +860,12 @@ static void tab_graphics(float scale) {
                                   menu_text(UI_MENU_SHADOW_3X), menu_text(UI_MENU_SHADOW_4X),
                                   menu_text(UI_MENU_OFF)};
     opt_choice_list("TOTK_SHADOW_RES", UI_MENU_SHADOW_RES, shadow_values, shadow_names, 5, UI_MENU_SHADOW_RES_DESC);
+    // Violet has no resolution or field-of-view patch sets. LOD bias stays hidden because it makes trees flicker.
+    {
+        static const char *const vals[] = {"0", "2", "4", "8", "16"};
+        const char *names[] = {menu_text(UI_MENU_OFF), "2x", "4x", "8x", "16x"};
+        opt_choice_list("TOTK_ANISO", UI_MENU_ANISO, vals, names, 5, UI_MENU_ANISO_DESC);
+    }
     rows_color();
     opt_end();
 }

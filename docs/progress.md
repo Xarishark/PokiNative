@@ -1,5 +1,37 @@
 # Progress
 
+## Install and verify the Windows development tools (2026-12-02)
+
+- MSYS2 was registered in Winget but its installation folder was missing. Reinstalled it, updated the package base, and installed the documented UCRT64 Clang, LLD, Ninja, SDL3, Opus, libvpx, zstd, Vulkan and memory-allocator packages. Created `.venv` and installed `tools/requirements.txt`.
+- Python 3.15.2, Git 2.56.0, .NET SDK 10.0.404 and Visual Studio Build Tools were already installed; verified the MSVC C++ compiler and linker components. Clang 23.1.6 targets `x86_64-w64-windows-gnu`; Ninja is 1.13.2.
+- Changed files: [runtime/ui/option_rows.cpp](../runtime/ui/option_rows.cpp) and this progress record. The compiler check caught a stale call signature in the new key-binding description pane; the helper now accepts the translated row label as text. Tool installs and Python packages are local machine/ignored environment state, not source changes.
+- Verification: `python tools/check_compile.py` checked 130 runtime and vendored files with 0 failures; `git diff --check` passed. The Python environment successfully imports `cryptography`, `lz4` and `numpy`.
+- Remaining limitation: no game inputs were accessed. `config.local.toml` and `build/game/karpur.exe` are absent, so this confirms the development tools, not a complete game build. C: has about 35.6 GB free; the Windows guide recommends about 30 GB free during game setup.
+- Next: when ready to build the game, provide the paths to the maintainer's own game inputs in the ignored local config and use the launcher or documented setup flow. The build flow fetches its pinned repository-local compiler tree as needed.
+
+## Build and remove the Windows launcher preview (2026-12-02)
+
+- Built the local test launcher with `python tools/make_launcher.py --test`; .NET publish succeeded and the Windows copy's SHA-256 matched its checksum. At the maintainer's request, removed the generated launcher files and publish intermediates. No launcher binaries or payload remain in the checkout.
+- Changed files: this progress record only for this build/cleanup. No launcher source was changed; the F1 graphics source changes remain.
+- Verification: confirmed the preview executables, manifest, checksum, payload, and publish-intermediate directory are absent after cleanup.
+- Remaining limitation: `build/game/karpur.exe` is not present, so the updated F1 graphics menu is not yet runnable or visually verified.
+- Next: if another launcher build is needed, use `python tools/make_launcher.py --out "C:\\PokiNative\\preview"` to keep its outputs outside the checkout.
+
+## Organize and clarify the F1 Graphics page (2026-12-02)
+
+- Reorganized the existing Graphics tab into Display and output, Resolution and picture shape, Image scaling, Temporal upscaling, Frame generation, and Detail and lighting groups. Existing settings, values, persistence, and runtime behavior are unchanged.
+- The settings description pane now has a bordered card and highlights the selected setting's label above its explanation. No external code was copied, and KarPur's existing permissive-code policy remains intact.
+- Changed files: [runtime/ui/menu.cpp](../runtime/ui/menu.cpp), [runtime/ui/option_rows.cpp](../runtime/ui/option_rows.cpp), [runtime/ui/option_rows.h](../runtime/ui/option_rows.h), [runtime/ui_text.c](../runtime/ui_text.c), [runtime/ui_text.h](../runtime/ui_text.h), and [docs/progress.md](progress.md).
+- Verification: `python tools/check_content.py` and `git diff --check` passed. After installing Clang, `python tools/check_compile.py` checked 130 files with 0 failures; that check caught and prompted correction of the key-binding description row helper call.
+- Remaining limitation: no runtime build or in-game screenshot was available, so the new grouping and description card still need visual confirmation. This change reorganizes supported settings; it does not add renderer features such as HDR or a global quality preset.
+- Next: after the documented Windows toolchain is installed, run:
+
+  ```
+  python tools/build_game.py
+  ```
+
+  Expected final output includes `build\game\karpur.exe: file ... MiB`. Then open F1 > Graphics with keyboard/controller and mouse navigation and confirm the groups, focus, scroll behavior, and setting descriptions.
+
 ## Investigate missing 0.4.6.10 draft release (2026-12-02)
 
 - The maintainer's release sequence (run Prepare release on a branch, sync its commit, create an annotated numeric tag, then push the tag) matches the workflow. Remote tag `0.4.6.10` points to `208df0fbfdcddf31b3654a841a36007b3c3d8ae9`; its parent is the `Prepare release 0.4.6.10` commit. Actions run [#35](https://github.com/privacymatters42069-del/PokiNative/actions/runs/46940726929) confirms the tag push triggered the workflow.

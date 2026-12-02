@@ -52,7 +52,10 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_PERF_OFF] = "Off", [UI_MENU_PERF_FPS] = "FPS", [UI_MENU_PERF_FULL] = "Full",
     // printf format of the overlay line in FPS mode: the frame rate
     [UI_PERF_LINE_FPS] = "%.0f fps",
-    [UI_MENU_GRAPHICS] = "Picture",
+    [UI_MENU_GRAPHICS] = "Resolution and aspect ratio",
+    [UI_MENU_GROUP_DISPLAY] = "Display and output", [UI_MENU_GROUP_SCALING] = "Image scaling",
+    [UI_MENU_GROUP_TEMPORAL] = "Temporal upscaling", [UI_MENU_GROUP_FRAMEGEN] = "Frame generation",
+    [UI_MENU_GROUP_DETAIL] = "Detail and lighting",
     [UI_MENU_OUTPUT_RES] = "Game resolution",
     [UI_MENU_OUTPUT_RES_DESC] = "The size the game draws its picture and interface in. Above 1920 x 1080 the game needs "
                                 "more video memory and GPU time. A wider size (21:9) widens the camera's view and moves "
@@ -404,7 +407,10 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
                                   "режимы.",
     [UI_MENU_PERF_OFF] = "Выкл.", [UI_MENU_PERF_FPS] = "FPS", [UI_MENU_PERF_FULL] = "Полный",
     [UI_PERF_LINE_FPS] = "%.0f к/с",
-    [UI_MENU_GRAPHICS] = "Изображение",
+    [UI_MENU_GRAPHICS] = "Разрешение и пропорции",
+    [UI_MENU_GROUP_DISPLAY] = "Экран и вывод", [UI_MENU_GROUP_SCALING] = "Масштабирование картинки",
+    [UI_MENU_GROUP_TEMPORAL] = "Временное масштабирование", [UI_MENU_GROUP_FRAMEGEN] = "Генерация кадров",
+    [UI_MENU_GROUP_DETAIL] = "Детализация и освещение",
     [UI_MENU_OUTPUT_RES] = "Разрешение игры",
     [UI_MENU_OUTPUT_RES_DESC] = "Размер, в котором игра рисует картинку и интерфейс. Выше 1920 × 1080 игре нужно больше "
                                 "видеопамяти и времени GPU. Более широкий размер (21:9) расширяет обзор камеры и "
