@@ -39,10 +39,10 @@
     {
       "id": "firmware",
       "label": "Only for an .nsp or .nup: your Switch's firmware (a folder of .nca files, or a .zip of one)",
-      "help": "Adds your console's own system fonts, with the button icons in text. Without it the game uses free fonts and the button icons stay blank. Not needed for an .xci. Reading it needs prod.keys, which Setup asks for with an .xci, an .nsp or DLC.",
+      "help": "Adds your console's own system fonts, with the button icons in text. Without it the game uses free fonts and the button icons stay blank. Not needed for an .xci. Reading it needs prod.keys, so picking a firmware also brings up the prod.keys row (in RecompLauncher versions after 0.90 beta 70).",
       "role": "other",
       "optional": true,
-      "formats": [{ "type": "folder" }, { "type": "file", "extensions": ["zip"] }]
+      "formats": [{ "type": "folder", "requires": ["keys"] }, { "type": "file", "extensions": ["zip"], "requires": ["keys"] }]
     }
   ],
   "start": {
