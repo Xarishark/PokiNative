@@ -158,6 +158,11 @@ int probe_cfg(void) {
     m = cfg_meta("RUN_AHEAD");
     CHECK(m && EQ(m->def, "2") && EQ(m->values, "0..3") && !m->live,
           "meta: run_ahead defaults to two submissions and needs a restart");
+#ifdef __linux__
+    m = cfg_meta("AUDIO_DRIVER");
+    CHECK(m && EQ(m->def, "pulseaudio") && !m->live,
+          "meta: audio_driver defaults to pulseaudio on Linux (issue #3)");
+#endif
     m = cfg_meta("HOT_COOL");
     CHECK(m && EQ(m->def, "300") && EQ(m->values, "0|300") && !m->live,
           "meta: hot_cool defaults to 300 and needs a restart");

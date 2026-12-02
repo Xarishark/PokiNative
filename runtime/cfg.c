@@ -133,7 +133,15 @@ static const CfgMeta metas[] = {
     {"LUA_PRELUDE", "", NULL, RESTART},   // lua_mod.c: a Lua file run before each game main script (RomFS mods)
     {"MOD_PACK", "", NULL, RESTART},   // romfs.c: mods/<name>/ next to romfs-index.bin (romfs + prelude.lua), own saves; karpur.exe --mod NAME
     // Sound, Controls, Menu
-    {"VOLUME", "100", "0..100", LIVE}, {"AUDIO_DRIVER", "", NULL, RESTART},
+    {"VOLUME", "100", "0..100", LIVE},
+#ifdef __linux__
+    // issue #3: SDL's pipewire driver stays silent under Bazzite's PipeWire 1.6.11 while its pulseaudio driver
+    // works (pipewire-pulse ships with pipewire); SteamOS has sound either way. audio_driver = pipewire restores
+    // SDL's own pick.
+    {"AUDIO_DRIVER", "pulseaudio", "pipewire|pulseaudio|alsa", RESTART},
+#else
+    {"AUDIO_DRIVER", "", NULL, RESTART},
+#endif
     {"MOTION", "1", "0|1", LIVE}, {"RUMBLE_STRENGTH", "130", "0..300", LIVE}, {"RUMBLE_CURVE", "0.6", "0.2..1.5", LIVE},
     {"SAVE_SLOTS", "0", "0|1", RESTART},     // fs_host.c: up to 8 save slots, the Saves page (F1 menu)
     {"RUMBLE_TRIGGERS", "0", "0|1", LIVE}, {"PAD_LAYOUT", "auto", "auto|nintendo|xbox|xbox_prompts", LIVE},
