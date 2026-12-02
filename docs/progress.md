@@ -1,5 +1,23 @@
 # Progress
 
+## Investigate missing 0.4.6.10 draft release (2026-12-02)
+
+- The maintainer's release sequence (run Prepare release on a branch, sync its commit, create an annotated numeric tag, then push the tag) matches the workflow. Remote tag `0.4.6.10` points to `208df0fbfdcddf31b3654a841a36007b3c3d8ae9`; its parent is the `Prepare release 0.4.6.10` commit. Actions run [#35](https://github.com/privacymatters42069-del/PokiNative/actions/runs/46940726929) confirms the tag push triggered the workflow.
+- Validation and both launcher builds passed, and `publish-release` completed successfully. The supplied publish-step output shows the six release files downloaded but does not show whether the step created a draft or uploaded to an existing one, nor a final `isDraft` check. In [build-launchers.yml](../.github/workflows/build-launchers.yml), an existing draft is updated; otherwise the workflow calls `gh release create --draft`. Deleting a Git tag does not delete a GitHub Release, so tag deletion alone does not force the create branch.
+- The maintainer reports no draft is visible. The unauthenticated public Releases API omits drafts, and the local `gh` CLI is unauthenticated, so the current release object could not be independently inspected. Do not claim a draft exists based only on the successful job status.
+- Changed files: [docs/progress.md](progress.md) only; the release workflow was inspected but not changed.
+- Verification: checked the local tag target, remote tag reference, workflow trigger and publish logic, public Actions run/jobs/artifacts, and the maintainer-provided publish-step output. No authenticated release-state check was available.
+- Next: make the publish step log whether it creates or updates the release and verify/print the final draft URL; then rerun the tag workflow and confirm the draft in the signed-in repository UI.
+
+## Investigate upscaling reported as bilinear (2026-12-02)
+
+- The supplied overlay shows a 1904x1041 window and a 1920x1080 game image. The overlay's Scaling row describes the final window blit: [runtime/gfx_present.c](../runtime/gfx_present.c) uses FSR 1 only when the destination rectangle is larger than the source; otherwise it uses a bilinear blit. Since this window is smaller than the game image, bilinear downscaling is expected and does not by itself show whether DLSS or FSR 2 ran.
+- The logs are from different settings/runs. `karpur.log` and `.1.log` report `DLAA=0`, `FSR2=1`, `UPSCALER=fsr`, and `DLSS_OUT=game`; the missing `FSR2_OUT` uses its default `game`. `.2.log` reports `DLAA=1`, `DLSS_OUT=window`, and that DLSS is available. None of the five logs records a successful temporal resolve, and the screenshot's overlay has no DLAA/DLSS/FSR 2 label. In [runtime/vk_taa.c](../runtime/vk_taa.c), the overlay label is cleared on a frame without a temporal resolve, so a missing label means the overlay did not confirm that frame; it may be a missed resolve or status-reporting issue. The evidence does not establish which.
+- Changed files: [docs/progress.md](progress.md) only; no runtime behavior was changed.
+- Verification: compared the screenshot dimensions and overlay text with the supplied logs and the runtime present/overlay paths. No game files were accessed.
+- Remaining limitation: the separate logs cannot establish the exact settings or resolve result for the screenshot.
+- Next: investigate why the temporal resolve/overlay label that was previously visible is now absent, using one run with a single selected mode and the matching `karpur.log` and `karpur.ini`. For visible upscaling, ensure the output target is larger than the game image; the launcher also advises lowering render scale for temporal upscaling.
+
 ## Fix fresh Windows FSR3 rebuild with UCRT (2026-12-02)
 
 - A fresh Windows rebuild failed while compiling FSR3 because the non-MSVC compatibility shims in [runtime/third_party/fsr3/include/FidelityFX/host/ffx_types.h](../runtime/third_party/fsr3/include/FidelityFX/host/ffx_types.h) redeclared `wcscpy_s`, `strcpy_s`, and `sprintf_s`, which the MSYS2 UCRT headers already provide. The same header is included by the Linux build, where those fallback functions are still needed.
