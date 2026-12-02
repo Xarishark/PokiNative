@@ -64,7 +64,7 @@ The **PokiNative Launcher** does all the building for you.
 | 🟢 | ***Pokémon Scarlet*, base game as `.xci`** | Works according to community reports; not tested by the maintainer |
 | 🟢 | **DLC as `.nsp`** (optional) | Confirmed working, including the story areas |
 | 🟢 | **Firmware 22.5.0** used in testing for `.nsp` | The maintainer cant confirm other versions 
-| 🟡 | **Base game as `.nsp`** (an eShop copy, or an `.xci` converted from nsp causes errors) | Merges with the update since launcher. The system fonts come from the cartridge image, so an eShop copy takes them from your console's firmware (the launcher's optional *Firmware folder or .zip*). Without firmware it uses free fonts (Noto Sans, Noto Sans CJK) and the controller button icons in text stay blank |
+| 🟡 | **Base game as `.nsp`** (an eShop copy, or an `.xci` converted from nsp causes errors) | Merges with the update since launcher. The system fonts come from the cartridge image, so an eShop copy takes them from your console's firmware (the launcher's optional *Firmware folder or .zip*). Without firmware it uses free fonts (Noto Sans CJK, which covers Latin, Japanese, Chinese and Korean) and the controller button icons in text stay blank |
 | 🔴 | Other updates than 4.0.0 | Not supported |
 
 You also need **`prod.keys`** from the same console for an `.xci`, an `.nsp`, DLC or firmware. A `.nup` is unencrypted, so a `.nup` alone needs no `prod.keys`.
@@ -203,7 +203,7 @@ Your dumps, your keys and the built game stay on your PC. A guide in German is i
 <details>
 <summary><b>The build stops with an error about the firmware, or the button icons in the game's text are blank</b></summary>
 
-Your base game is an `.nsp` or `.nup`, or an `.xci` converted from one. The game's system fonts come from the cartridge image, which an eShop copy does not have. Without firmware PokiNative uses free fonts (Noto Sans and Noto Sans CJK), so the game plays, but the controller button icons in its text stay blank: those exist only in the console's own font. For the console's fonts, choose your console's firmware in the launcher's *Setup* as **Firmware folder or .zip**: the folder with the `.nca` files of your console's system, for example an emulator's `nand\system\Contents\registered`, or a `.zip` of it. Then press **Build** again. If the build says the folder or `.zip` has no system font files, it is not your console's firmware (titles 0100000000000810-814 are missing). A cartridge dump (`.xci`) needs no firmware.
+Your base game is an `.nsp` or `.nup`, or an `.xci` converted from one. The game's system fonts come from the cartridge image, which an eShop copy does not have. Without firmware PokiNative uses free fonts (Noto Sans CJK, which covers Latin, Japanese, Chinese and Korean text), so the game plays, but the controller button icons in its text stay blank: those exist only in the console's own font. For the console's fonts, choose your console's firmware in the launcher's *Setup* as **Firmware folder or .zip**: the folder with the `.nca` files of your console's system, for example an emulator's `nand\system\Contents\registered`, or a `.zip` of it. Then press **Build** again. If the build says the folder or `.zip` has no system font files, it is not your console's firmware (titles 0100000000000810-814 are missing). A cartridge dump (`.xci`) needs no firmware.
 </details>
 
 <details>

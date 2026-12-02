@@ -436,8 +436,8 @@ def main():
     steps = plan(state, fonts_source(a))
     out('PLAN ' + ','.join(steps))
     if not fonts_source(a):
-        out('LOG no firmware given for an NSP or NUP base game: the game uses the free fallback fonts (Noto Sans, '
-            'Noto Sans CJK); the Nintendo button icons stay blank')
+        out('LOG no firmware given for an NSP or NUP base game: the game uses the free fallback fonts (Noto Sans '
+            'CJK, Japanese included); the Nintendo button icons stay blank')
     for n, step in enumerate(steps, 1):
         out(f'STEP {n} {len(steps)} {step}')
         if step in done and step not in ('check', 'cleanup'):

@@ -4,7 +4,7 @@ Mit dem Launcher baust du das Spiel ohne Befehle. Er braucht keine Installation 
 
 ## Was du brauchst
 - *Pokémon Karmesin* oder *Purpur* von deiner eigenen Konsole:
-  - das **Grundspiel als `.xci`, `.nsp` oder `.nup`**. Bei `.nsp` und `.nup` kannst du zusätzlich die Firmware deiner Konsole angeben (Ordner oder `.zip`), dann kommen die Systemschriften der Konsole mit den Tastensymbolen von dort. Ohne Firmware nimmt PokiNative freie Schriften (Noto Sans, Noto Sans CJK); die Tastensymbole im Text bleiben dann leer. Das gilt auch für eine aus `.nsp` umgewandelte `.xci`, falls ihr die Schriften fehlen.
+  - das **Grundspiel als `.xci`, `.nsp` oder `.nup`**. Bei `.nsp` und `.nup` kannst du zusätzlich die Firmware deiner Konsole angeben (Ordner oder `.zip`), dann kommen die Systemschriften der Konsole mit den Tastensymbolen von dort. Ohne Firmware nimmt PokiNative freie Schriften (Noto Sans CJK, auch für Japanisch); die Tastensymbole im Text bleiben dann leer. Das gilt auch für eine aus `.nsp` umgewandelte `.xci`, falls ihr die Schriften fehlen.
   - das **Update 4.0.0 als `.nsp`**
   - das **DLC als `.nsp`**, wenn du es hast (optional)
 - `prod.keys` von derselben Konsole (nicht für eine `.nup` allein: sie ist unverschlüsselt; mit DLC oder Firmware schon)
