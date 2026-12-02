@@ -366,6 +366,7 @@ partial class MainForm
         links.Controls.Add(MakeLink("Requirements", "https://github.com/privacymatters42069-del/PokiNative#requirements"));
         links.Controls.Add(MakeLink("Troubleshooting", "https://github.com/privacymatters42069-del/PokiNative#troubleshooting"));
         links.Controls.Add(MakeLink("Open GitHub issues", "https://github.com/privacymatters42069-del/PokiNative/issues"));
+        links.Controls.Add(MakeLink("Contribute on GitHub", "https://github.com/privacymatters42069-del/PokiNative/pulls"));
         var stack = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, BackColor = Color.Transparent, WrapContents = false };
         stack.Controls.Add(title);
         stack.Controls.Add(body);

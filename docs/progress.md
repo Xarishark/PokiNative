@@ -1,5 +1,13 @@
 # Progress
 
+## Match the Linux Home help card to Windows (2026-12-02)
+
+- Replaced the Linux Home page's long experimental-warning card with the same compact Quick help card as Windows: requirements, troubleshooting, GitHub issues, and contribution links. Its requirements are platform-specific (x86-64 Linux, glibc 2.38+, Vulkan 1.3); the links wrap to another row at narrower widths. Added the contribution link to the Windows card too, preserving the Linux launcher's existing pull-request link while keeping both layouts aligned.
+- Changed files: [launcher/Home.cs](../launcher/Home.cs), [launcher-linux/MainWindow.cs](../launcher-linux/MainWindow.cs), [launcher-linux/SelfCheck.cs](../launcher-linux/SelfCheck.cs), and [docs/progress.md](progress.md).
+- Verification: Windows and Linux launcher builds succeeded with 0 warnings and 0 errors; `python tools/check_launcher.py` and `git diff --check` passed. The Linux launcher's `--smoke-test` rendered the Home page and showed the new card and links. The updated GitHub-link self-check passed, but the full `--self-check` stopped at its existing cleanup test because its `GameRunning` guard reported "Close the game before cleaning build files"; no cleanup was forced.
+- Remaining limitation: external links were not clicked and the responsive wrapping was not checked at minimum window width.
+- Next: rerun the Linux self-check when its game-running guard permits it, and verify the Home page at minimum width on Linux/Steam Deck.
+
 ## Replace the Home-page AMD warning with quick help (2026-12-02)
 
 - Replaced the persistent AMD-specific notice with an offline quick-help card showing the core PC and game requirements, plus links to the README requirements, troubleshooting section, and GitHub issues. The launcher does not fetch issue data; the issue link opens GitHub in the user's browser.

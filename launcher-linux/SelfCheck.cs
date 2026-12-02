@@ -80,9 +80,11 @@ static class SelfCheck
             Check(Program.DisplayVersion == (string.IsNullOrWhiteSpace(buildLabel)
                     ? Program.Version : $"{Program.Version} ({buildLabel})"),
                 "Linux launcher displays its build label separately from its numeric version");
-            Check(MainWindow.IssuesUrl == "https://github.com/privacymatters42069-del/PokiNative/issues/new" &&
+            Check(MainWindow.RequirementsUrl == "https://github.com/privacymatters42069-del/PokiNative#requirements" &&
+                MainWindow.TroubleshootingUrl == "https://github.com/privacymatters42069-del/PokiNative#troubleshooting" &&
+                MainWindow.IssuesListUrl == "https://github.com/privacymatters42069-del/PokiNative/issues" &&
                 MainWindow.PullRequestsUrl == "https://github.com/privacymatters42069-del/PokiNative/pulls",
-                "Linux launcher GitHub links target PokiNative");
+                "Linux Home help links target PokiNative");
             if (OperatingSystem.IsLinux() && requirePayload)
                 Check(File.Exists(Path.Combine(AppContext.BaseDirectory, "libSDL3.so")) &&
                     File.Exists(Path.Combine(AppContext.BaseDirectory, "libSDL3.so.0")),

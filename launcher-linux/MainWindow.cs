@@ -16,7 +16,9 @@ namespace KarPurLinux;
 
 sealed class MainWindow : Window
 {
-    internal const string IssuesUrl = "https://github.com/privacymatters42069-del/PokiNative/issues/new";
+    internal const string RequirementsUrl = "https://github.com/privacymatters42069-del/PokiNative#requirements";
+    internal const string TroubleshootingUrl = "https://github.com/privacymatters42069-del/PokiNative#troubleshooting";
+    internal const string IssuesListUrl = "https://github.com/privacymatters42069-del/PokiNative/issues";
     internal const string PullRequestsUrl = "https://github.com/privacymatters42069-del/PokiNative/pulls";
 
     readonly UserState state;
@@ -511,14 +513,30 @@ sealed class MainWindow : Window
         var hero = new Border { Height = 315, CornerRadius = new CornerRadius(16), ClipToBounds = true, Child = heroBody };
         var content = Stack(hero);
         content.Children.Add(Text("Controller: use the D-pad or left stick to move, the confirm button to select, and Start to launch.", 12, "#B9AECF"));
+        var helpLinks = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Left };
+        foreach (var (label, url) in new (string Label, string Url)[]
+        {
+            ("Requirements", RequirementsUrl),
+            ("Troubleshooting", TroubleshootingUrl),
+            ("Open GitHub issues", IssuesListUrl),
+            ("Contribute on GitHub", PullRequestsUrl),
+        })
+        {
+            var link = Action(label, () => { Install.Open(url); return Task.CompletedTask; });
+            link.Margin = new Thickness(0, 0, 10, 4);
+            helpLinks.Children.Add(link);
+        }
+        var help = new StackPanel { Spacing = 10 };
+        help.Children.Add(Text("Quick help", 19));
+        help.Children.Add(Text(
+            "Linux is experimental. Build from your own Scarlet or Violet files with update 4.0.0 (prod.keys are " +
+            "needed except for a .nup alone). An x86-64 Linux PC with glibc 2.38+, a current Vulkan 1.3 driver, and " +
+            "about 30 GB free to build are required; 16 GB RAM is recommended.", 14, "#C1B7D1"));
+        help.Children.Add(helpLinks);
         content.Children.Add(new Border
         {
-            Background = Brush.Parse("#352735"), BorderBrush = Brush.Parse("#D78C89"), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(14), Padding = new Thickness(20),
-            Child = Stack(Text("Experimental Linux / Steam Deck release", 19, "#FFD3D0"),
-                Text("Missing trees, disappearing scenery and performance problems are still being investigated. Linux and Vulkan contributors: please report what you see, include your device and graphics driver, and share logs if you can. Pull requests are welcome.", 14, "#F1DAE5"),
-                Action("Report an issue on GitHub", () => { Install.Open(IssuesUrl); return Task.CompletedTask; }),
-                Action("Contribute on GitHub", () => { Install.Open(PullRequestsUrl); return Task.CompletedTask; }))
+            Background = Brush.Parse("#211E32"), CornerRadius = new CornerRadius(14), Padding = new Thickness(16),
+            Child = help,
         });
         Control? team = TeamCards();
         if (team != null) content.Children.Add(team);
