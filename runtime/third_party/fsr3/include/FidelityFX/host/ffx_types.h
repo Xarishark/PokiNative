@@ -24,10 +24,9 @@
 
 #include <stdint.h>
 
-// KarPur: the SDK's sources use MSVC's _countof and the secure string functions without including their headers,
-// which MSVC supplies transitively; GCC and Clang need them spelled out here. Nothing below compiles on MSVC.
+// KarPur: the SDK's sources use MSVC's _countof and standard headers without including them, which MSVC supplies
+// transitively. Non-Windows compilers also need the secure string functions below.
 #if !defined(_MSC_VER)
-#include <errno.h>
 #include <string.h>
 #include <wchar.h>
 #ifndef _countof
@@ -36,6 +35,9 @@
 #if defined(__cplusplus)
 #include <codecvt>   // std::codecvt_utf8, used by ffx_vk.cpp without its include
 #include <locale>    // std::wstring_convert, also used without its include
+#endif
+#if !defined(_WIN32) && defined(__cplusplus)
+#include <errno.h>
 #include <cstdarg>
 
 static inline int wcscpy_s(wchar_t *dst, size_t dst_size, const wchar_t *src) {

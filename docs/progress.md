@@ -1,5 +1,14 @@
 # Progress
 
+## Fix fresh Windows FSR3 rebuild with UCRT (2026-12-02)
+
+- A fresh Windows rebuild failed while compiling FSR3 because the non-MSVC compatibility shims in [runtime/third_party/fsr3/include/FidelityFX/host/ffx_types.h](../runtime/third_party/fsr3/include/FidelityFX/host/ffx_types.h) redeclared `wcscpy_s`, `strcpy_s`, and `sprintf_s`, which the MSYS2 UCRT headers already provide. The same header is included by the Linux build, where those fallback functions are still needed.
+- Kept the shared non-MSVC `_countof` and missing standard-header support, but limited the secure-string fallbacks to non-Windows C++ builds. Windows Clang now uses the UCRT declarations and its existing array overload.
+- Changed files: [runtime/third_party/fsr3/include/FidelityFX/host/ffx_types.h](../runtime/third_party/fsr3/include/FidelityFX/host/ffx_types.h) and [docs/progress.md](progress.md).
+- Verification: reproduced the four declaration conflicts with the MSYS2 UCRT64 Clang 23.1.4 compiler from the reported build toolchain; after the change the Windows UCRT header probe passed. `python tools/check_compile.py` checked 130 runtime and vendored source files with 0 failures.
+- Remaining limitation: no full game build was run here; that requires the maintainer's local build inputs. The updated source must be used for the next fresh build.
+- Next: update the Windows build source to this change and retry the fresh build. If it fails again, share the new error text and the end of `launcher.log`.
+
 ## Match the Linux Home help card to Windows (2026-12-02)
 
 - Replaced the Linux Home page's long experimental-warning card with the same compact Quick help card as Windows: requirements, troubleshooting, GitHub issues, and contribution links. Its requirements are platform-specific (x86-64 Linux, glibc 2.38+, Vulkan 1.3); the links wrap to another row at narrower widths. Added the contribution link to the Windows card too, preserving the Linux launcher's existing pull-request link while keeping both layouts aligned.
