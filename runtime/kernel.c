@@ -704,22 +704,34 @@ typedef struct { uint64_t pc, n; } PcSample;
 static PcSample g_pc_samples[PC_SLOTS];
 static uint64_t g_pc_n, g_pc_blocked, g_pc_start;
 
-static void pc_sample_add(uint64_t pc) {
+// The same samples again, but only those since the previous frame end: what the presenting thread
+// executed while the current frame ran, which the run-wide histogram hides under the by-design
+// pacing. kern_pc_frame_end (perf.c, every present) reports a long frame's samples and clears.
+static PcSample g_pc_slow[PC_SLOTS];
+static uint64_t g_pc_slow_n;
+
+static void pc_add_to(PcSample *tab, uint64_t pc) {
     uint32_t i = (uint32_t)(((pc >> 2) * 0x9E3779B97F4A7C15ull) >> 40) & (PC_SLOTS - 1);
     for (uint32_t probe = 0; probe < PC_SLOTS; probe++, i = (i + 1) & (PC_SLOTS - 1)) {
-        if (!g_pc_samples[i].pc) {
-            g_pc_samples[i] = (PcSample){pc, 1};
+        if (!tab[i].pc) {
+            tab[i] = (PcSample){pc, 1};
             return;
         }
-        if (g_pc_samples[i].pc == pc) {
-            g_pc_samples[i].n++;
+        if (tab[i].pc == pc) {
+            tab[i].n++;
             return;
         }
     }
     uint32_t floor = 0;   // full: the rarest entry gives way, the histogram stays representative of the hot code
     for (uint32_t k = 1; k < PC_SLOTS; k++)
-        if (g_pc_samples[k].n < g_pc_samples[floor].n) floor = k;
-    g_pc_samples[floor] = (PcSample){pc, 1};
+        if (tab[k].n < tab[floor].n) floor = k;
+    tab[floor] = (PcSample){pc, 1};
+}
+
+static void pc_sample_add(uint64_t pc) {
+    pc_add_to(g_pc_samples, pc);
+    pc_add_to(g_pc_slow, pc);
+    g_pc_slow_n++;
 }
 
 static void pc_sampler(void *arg) {
@@ -767,6 +779,32 @@ void kern_pc_report(void) {
            "hottest lifted code:",
            (unsigned long long)total, span / 1e9, (unsigned long long)blocked);
     for (int i = 0; i < n && i < 8; i++) {
+        char d[96];
+        rt_log("  %5.1f%%  %s", 100.0 * s[i].n / total, ldr_describe(s[i].pc, d, sizeof d));
+    }
+}
+
+// The presenting thread reached the end of a frame that took frame_ns: every frame clears the
+// since-last-frame histogram, and a frame of 150 ms or more reports what it executed - the
+// battle-entry and scene-load stalls the run-wide histogram hides under the by-design pacing.
+void kern_pc_frame_end(uint64_t frame_ns) {
+    if (!(rt_trace & RT_TRACE_SCHED)) return;
+    lock();
+    uint64_t total = g_pc_slow_n;
+    PcSample s[PC_SLOTS];
+    int n = 0;
+    if (total) {
+        for (int i = 0; i < PC_SLOTS; i++)
+            if (g_pc_slow[i].pc) s[n++] = g_pc_slow[i];
+        memset(g_pc_slow, 0, sizeof g_pc_slow);
+        g_pc_slow_n = 0;
+    }
+    unlock();
+    if (frame_ns < 150ull * 1000000ull || !n) return;
+    qsort(s, n, sizeof *s, pc_by_n);
+    rt_log("pc-samples: the %.1f ms frame ran %llu samples; the hottest lifted code:", frame_ns / 1e6,
+           (unsigned long long)total);
+    for (int i = 0; i < n && i < 5; i++) {
         char d[96];
         rt_log("  %5.1f%%  %s", 100.0 * s[i].n / total, ldr_describe(s[i].pc, d, sizeof d));
     }

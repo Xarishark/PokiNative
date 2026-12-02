@@ -291,6 +291,7 @@ void perf_present(uint64_t frame) {
                    (unsigned long long)frame, d / 1e6, frame_ns[PERF_PIPE] / 1e6, frame_ns[PERF_XLATE] / 1e6,
                    frame_ns[PERF_TEX] / 1e6, frame_ns[PERF_ASTC] / 1e6, frame_ns[PERF_FENCE] / 1e6,
                    frame_ns[PERF_PACE] / 1e6);
+        kern_pc_frame_end(d);
     }
     memset(frame_ns, 0, sizeof frame_ns);
     last = now;
