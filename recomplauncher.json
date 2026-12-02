@@ -32,14 +32,14 @@
     {
       "id": "keys",
       "label": "prod.keys from your own Nintendo Switch",
-      "help": "Your console's keys unlock an encrypted .xci or .nsp and its DLC, and let Setup read the system fonts from your firmware. A .nup is already unencrypted and needs none.",
+      "help": "Your console's keys unlock an encrypted .xci or .nsp, its update and DLC, and the system fonts in your firmware. A .nup on its own needs none, but a firmware or DLC added to it does.",
       "role": "key",
       "shared": "switch.prod-keys"
     },
     {
       "id": "firmware",
       "label": "Only for an .nsp or .nup: your Switch's firmware (a folder of .nca files, or a .zip of one)",
-      "help": "Adds your console's own system fonts, with the button icons in text. Without it the game uses free fonts and the button icons stay blank. Not needed for an .xci. Reading it needs prod.keys, so picking a firmware also brings up the prod.keys row (in RecompLauncher versions after 0.90 beta 70).",
+      "help": "Adds your console's own system fonts, with the button icons in text. Without it the game uses free fonts and the button icons stay blank. Not needed for an .xci. Reading it needs prod.keys, so picking a firmware also brings up the prod.keys row.",
       "role": "other",
       "optional": true,
       "formats": [{ "type": "folder", "requires": ["keys"] }, { "type": "file", "extensions": ["zip"], "requires": ["keys"] }]
