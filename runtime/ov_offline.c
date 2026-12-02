@@ -288,6 +288,13 @@ static SDL_AudioStream *ao_stream_open(void) {
         SDL_DestroyAudioStream(st);
         return NULL;
     }
+    SDL_AudioDeviceID dev = SDL_GetAudioStreamDevice(st);
+    SDL_AudioSpec got = {0};
+    int period = 0;
+    SDL_GetAudioDeviceFormat(dev, &got, &period);
+    const char *name = SDL_GetAudioDeviceName(dev);
+    rt_log("audout: SDL device '%s' opened, %u Hz x%u %s, period %d frames", name ? name : "?", got.freq,
+           got.channels, got.format ? SDL_GetAudioFormatName(got.format) : "?", period);
     return st;
 }
 
@@ -395,7 +402,11 @@ static void ao_append(Cpu *c) {
                 if (!SDL_SetAudioStreamGain(s->stream, cfg_player_volume()))
                     rt_log("audout: setting the volume failed (%s)", SDL_GetError());
             }
-            SDL_PutAudioStreamData(s->stream, (const void *)(uintptr_t)data, (int)(frames * 2 * AO_CHANNELS));
+            if (!SDL_PutAudioStreamData(s->stream, (const void *)(uintptr_t)data, (int)(frames * 2 * AO_CHANNELS))) {
+                static int put_failed;
+                if (!put_failed++)
+                    rt_log("audout: putting %llu frames failed (%s)", (unsigned long long)frames, SDL_GetError());
+            }
             if (rt_trace & RT_TRACE_AUDIO) {
                 uint64_t t = kern_now_ns();
                 if (!q_t0) q_t0 = t;
