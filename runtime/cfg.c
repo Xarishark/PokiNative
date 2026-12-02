@@ -162,7 +162,7 @@ static const CfgMeta metas[] = {
 #else
     {"ASYNC_PREEMPT", "1", "0|1|2", RESTART}, {"REPLAY_ASYNC", "0", "0|1", RESTART},
 #endif
-    {"RUN_AHEAD", "2", "0..3", RESTART},
+    {"RUN_AHEAD", "0", "0..3", RESTART},
     {"FREE_CORES", "0", "0|1", RESTART}, {"TIMER_1MS", "1", "0|1", RESTART},
     // shaders and pipelines
     {"PIPE_WAIT", "default", "default|draw", RESTART}, {"PIPE_SKIP", "fullscreen", "strict|any|fullscreen", RESTART},

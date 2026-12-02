@@ -1,5 +1,14 @@
 # Progress
 
+## Default run-ahead to zero (2026-12-02)
+
+- Run-ahead now defaults to `0` in the runtime and both launchers, so a fresh install does not hold GPU submissions in flight at the frame wait. The existing `0..3` control remains available in the F1 menu and launcher settings for players who want to opt in.
+- The launchers still preserve an explicit saved value; only their fallback and the value treated as the default changed. Existing `karpur.ini` settings are not migrated, so a saved nonzero value continues to take effect until the player changes it.
+- Changed files: [runtime/cfg.c](../runtime/cfg.c), [runtime/cfg_probe.c](../runtime/cfg_probe.c), [launcher/MainForm.cs](../launcher/MainForm.cs), [launcher-linux/MainWindow.cs](../launcher-linux/MainWindow.cs), [launcher-linux/Services.cs](../launcher-linux/Services.cs), and [docs/progress.md](progress.md).
+- Verification: `python tools/check_content.py`, `python tools/check_launcher.py`, and `git diff --check` passed; the Windows launcher builds with 0 warnings and 0 errors; the Linux launcher self-check passed all 36 checks. The runtime configuration probe and game build were not run because Clang and local game build inputs are unavailable here.
+- Remaining limitation: existing `karpur.ini` values are intentionally preserved, including an explicit nonzero `run_ahead`.
+- Next: build with the maintainer's game files and test on Windows and Steam Deck to confirm the zero default avoids the reported problems while opt-in run-ahead remains usable.
+
 ## Firmware asks for prod.keys in Easy Setup (2026-12-02)
 
 - [recomplauncher.json](../recomplauncher.json): both firmware formats (folder and `.zip`) now carry `"requires": ["keys"]`, so a NUP player who picks a firmware is also shown the prod.keys row, which reading the firmware needs. The firmware `help` line says so instead of "Setup asks for them with an .xci, an .nsp or DLC". This builds on the split game formats above (branch `nup-without-keys-japanese-font`). RecompLauncher allows `requires` on any input since elripalda/RecompLauncher#872 (merged as `a908b64`, `validate()` in `src-tauri/src/inputs.rs`: "Any input, required or optional: requires only says when it's shown"; its own test `a_firmware_pick_asks_for_the_keys_and_taking_it_away_hides_them` uses this layout), and it reads our `shared: "switch.prod-keys"` input as a plain `.keys` file input picked per game. Older launchers (0.90 beta 70 and before) drop the unknown optional role-`other` input in `prepare()`, called from `profile_of()` before any `validate()`, so its `requires` are never checked there and the file still loads without the firmware row. The AppImage copies made by [tools/make_appimage.py](../tools/make_appimage.py) only change `saves`, so they carry the new `requires`.

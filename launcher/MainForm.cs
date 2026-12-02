@@ -765,7 +765,7 @@ partial class MainForm : Form
         SelectProbe(shadowRes, "SHADOW_RES", "0");
         SelectProbe(ao, "AO", "0");
         SelectProbe(indirectLight, "INDIRECT_LIGHT", "0");
-        SelectProbe(runAhead, "RUN_AHEAD", "2");
+        SelectProbe(runAhead, "RUN_AHEAD", "0");
         if (map.TryGetValue("FULLSCREEN", out var fs) && fs.Source is "profile" or "default" && fs.Value != "")
             fullscreen.Checked = fs.Value == "1";
         if (map.TryGetValue("REPLAY_ASYNC", out var ra) && ra.Source is "profile" or "default" && ra.Value != "")
@@ -1185,7 +1185,7 @@ partial class MainForm : Form
         Select(shadowRes, built ? ini.Get("shadow_res") : null, "0");
         string ahead = (built ? ini.Get("acquire_ahead") : null) ?? "0", lazy = (built ? ini.Get("core_lazy") : null) ?? "0";
         Select(stutter, lazy != "0" ? "aggressive" : ahead != "0" ? "standard" : "off", "off");
-        Select(runAhead, built ? ini.Get("run_ahead") : null, "2");
+        Select(runAhead, built ? ini.Get("run_ahead") : null, "0");
         replayAsync.Checked = ((built ? ini.Get("replay_async") : null) ?? "1") == "1";
         safeSubmit.Checked = (built ? ini.Get("submit_defer") : null) == "0";
         keepHotMemory.Checked = (built ? ini.Get("hot_cool") : null) == "0";
@@ -1372,7 +1372,7 @@ partial class MainForm : Form
             ini.SetDefault("performance", "readback_guard", guard, guard == "0");
             ini.SetDefault("compatibility", "submit_defer", safeSubmit.Checked ? "0" : "1", safeSubmit.Checked);
             ini.SetDefault("compatibility", "hot_cool", keepHotMemory.Checked ? "0" : "300", keepHotMemory.Checked);
-            ini.SetDefault("performance", "run_ahead", Value(runAhead), Value(runAhead) != "2");
+            ini.SetDefault("performance", "run_ahead", Value(runAhead), Value(runAhead) != "0");
             ini.SetDefault("performance", "replay_async", replayAsync.Checked ? "1" : "0", !replayAsync.Checked);
             ini.Save();
             settingsNote.Text = "Saved. They apply the next time the game starts.";
