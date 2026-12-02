@@ -16,6 +16,7 @@
     {
       "id": "update",
       "label": "Pokémon Scarlet or Violet update 4.0.0 (.nsp): needed for an .xci or .nsp, not for a .nup",
+      "help": "PokiNative is built for game version 4.0.0, the only supported update, so an .xci or .nsp needs this update. A .nup already includes it.",
       "role": "update",
       "optional": true,
       "formats": [{ "type": "file", "extensions": ["nsp"], "requires": ["keys"] }]
@@ -23,20 +24,22 @@
     {
       "id": "dlc",
       "label": "Optional Pokémon Scarlet or Violet DLC (.nsp)",
+      "help": "Optional. Add the DLC you own to play its story areas. Reading it needs prod.keys.",
       "role": "dlc",
       "optional": true,
       "formats": [{ "type": "file", "extensions": ["nsp"], "requires": ["keys"] }]
     },
     {
       "id": "keys",
-      "label": "prod.keys from your own Nintendo Switch (for an .xci, an .nsp or DLC; a .nup needs none)",
+      "label": "prod.keys from your own Nintendo Switch",
+      "help": "Your console's keys unlock an encrypted .xci or .nsp and its DLC, and let Setup read the system fonts from your firmware. A .nup is already unencrypted and needs none.",
       "role": "key",
       "shared": "switch.prod-keys"
     },
     {
       "id": "firmware",
       "label": "Only for an .nsp or .nup: your Switch's firmware (a folder of .nca files, or a .zip of one)",
-      "help": "Not needed for an .xci. Gives the console's own system fonts with the button icons; without it an .nsp or .nup plays with free fonts and the button icons stay blank. Reading it needs prod.keys, which Setup asks for with an .nsp, or with a .nup only when you also choose DLC.",
+      "help": "Adds your console's own system fonts, with the button icons in text. Without it the game uses free fonts and the button icons stay blank. Not needed for an .xci. Reading it needs prod.keys, which Setup asks for with an .xci, an .nsp or DLC.",
       "role": "other",
       "optional": true,
       "formats": [{ "type": "folder" }, { "type": "file", "extensions": ["zip"] }]
