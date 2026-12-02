@@ -1,5 +1,13 @@
 # Progress
 
+## Replace the Home-page AMD warning with quick help (2026-12-02)
+
+- Replaced the persistent AMD-specific notice with an offline quick-help card showing the core PC and game requirements, plus links to the README requirements, troubleshooting section, and GitHub issues. The launcher does not fetch issue data; the issue link opens GitHub in the user's browser.
+- Changed files: [launcher/Home.cs](../launcher/Home.cs) and [docs/progress.md](progress.md).
+- Verification: `dotnet build launcher\KarPurLauncher.csproj --no-restore --verbosity:minimal` succeeded with 0 warnings and 0 errors; `python tools/check_launcher.py`, `python tools/check_content.py`, and `git diff --check` passed. The launcher's built-in `--tab=Home --shot=...` design check showed the new card and links.
+- Remaining limitation: open issues are a browser link, not a live list; the card was not checked at narrow window widths or by clicking the external links.
+- Next: check the Home page at a narrow window width and confirm the README and issue links open correctly on the maintainer's PC.
+
 ## Default run-ahead to zero (2026-12-02)
 
 - Run-ahead now defaults to `0` in the runtime and both launchers, so a fresh install does not hold GPU submissions in flight at the frame wait. The existing `0..3` control remains available in the F1 menu and launcher settings for players who want to opt in.
