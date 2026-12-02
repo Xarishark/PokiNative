@@ -29,7 +29,7 @@ jobs:
           sudo apt-get \
             -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources \
             -o Dir::Etc::sourceparts=- \
-            install -y clang lld llvm ninja-build libvulkan-dev libopus-dev libvpx-dev libzstd-dev
+            install -y clang lld llvm ninja-build g++ libvulkan-dev libopus-dev libvpx-dev libzstd-dev
       - name: End-to-end test on a fake game
         run: python tests/test_extract.py
       - name: RomFS index test

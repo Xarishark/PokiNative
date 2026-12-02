@@ -1,18 +1,20 @@
-"""Syntax-check the runtime sources that build without generated game code.
+"""Syntax-check every runtime and vendored source that builds without lifted game code.
 
     python tools/check_compile.py
 
-Every runtime/*.c and runtime/platform/*.c is compiled with clang -fsyntax-only
--Wall, so a change that breaks the Linux build fails here before a release
-build finds it (the vendored FSR 3 sources shipped Windows-only and broke the
-Linux compile unnoticed until a local build hit it). Files that cannot build
-outside the maintainer's machine are skipped, with the reason:
+Every file the real Linux build compiles is compiled here with clang
+-fsyntax-only -Wall and the build's own defines, so a change that breaks the
+Linux build fails here before a release build finds it. The vendored FSR 3
+sources are included: they are part of the Linux build, and the portability
+shims in ffx_types.h keep them compiling (see below).
 
-- *_win.c are compiled only on Windows (and *_sdl.c only off it), mirroring
-  the skip rules in build_game.py.
-- boot.c, frame_rate.c, loader.c, memory.c and romfs.c include layout.h or
-  romfs_config.h, and lua_mod.c includes menu_mod.inc; the lift and the build
-  write those from game files, which never enter this repository.
+Only what the lift writes from game files is skipped, with the reason:
+
+- layout.h (boot.c, frame_rate.c, loader.c, memory.c) and romfs_config.h
+  (romfs.c) come from the lift and never enter this repository.
+- The other OS's files are skipped the way build_game.py skips them: *_win.*
+  and platform/win32.c off Windows, *_sdl.* and platform/linux.c on Windows,
+  and karpur.rc (Windows resources).
 
 Headers come from toolchain/deps-linux/include when the bundled toolchain is
 present (a developer machine or an unpacked AppImage); otherwise the SDL 3 and
@@ -20,7 +22,10 @@ Vulkan headers the AppImage build uses are fetched into toolchain/deps-check
 with the same pinned downloads as make_appimage.py, and the opus, vpx, zstd
 and vulkan headers come from the distribution's development packages
 (libvulkan-dev libopus-dev libvpx-dev libzstd-dev, also listed in the CI
-workflow). Standard library only, so it runs in CI before any environment.
+workflow). menu_mod.inc and roboto_ttf.inc are generated here from the
+repository's own menu_mod.lua and Roboto-Medium.ttf, byte-identical to the
+build's (build_game.py writes the same bytes into build/game). Standard
+library only, so it runs in CI before any environment is set up.
 """
 
 import hashlib
@@ -48,8 +53,8 @@ VMA_SHA = '8487b7995ad3b263eb73bc5b9a77d71aa69b6bef5d58a715c02d2663afd81f1a'
 
 WINDOWS = sys.platform in ('win32', 'cygwin', 'msys')
 
-# Files that need headers the lift and the build write on the maintainer's machine.
-GENERATED_ONLY = {'boot.c', 'frame_rate.c', 'loader.c', 'memory.c', 'romfs.c', 'lua_mod.c'}
+# Files that need headers the lift writes from game files (layout.h, romfs_config.h).
+LIFT_ONLY = {'boot.c', 'frame_rate.c', 'loader.c', 'memory.c', 'romfs.c'}
 
 
 def fetch(url, digest, filename):
@@ -100,15 +105,41 @@ def include_dirs():
     return [include, include / 'vma'], True
 
 
-def sources():
-    for path in sorted(RUNTIME.glob('*.c')) + sorted((RUNTIME / 'platform').glob('*.c')):
-        name = path.name
-        other = 'linux.c' if WINDOWS else 'win32.c'
-        if name.endswith('_sdl.c' if WINDOWS else '_win.c') or name == other:
-            continue   # the platform build skips the other OS's files (build_game.py)
-        if name in GENERATED_ONLY:
-            continue
-        yield path
+def other_os(path):
+    """The same skip rule as build_game.py's other_os: the other OS's window, platform and resource files."""
+    name = path.name
+    stem = name.rsplit('.', 1)[0]
+    if WINDOWS:
+        return stem.endswith('_sdl') or name == 'linux.c'
+    return stem.endswith('_win') or name in ('win32.c', 'karpur.rc')
+
+
+def byte_array_include(source, name, out_dir):
+    """build_game.py writes build/game/<name> as the file's bytes in 0x%02x form, 16 per line."""
+    data = source.read_bytes()
+    text = ''.join(f'0x{byte:02x},' + ('\n' if i % 16 == 15 else ' ') for i, byte in enumerate(data))
+    (out_dir / name).write_text(text)
+
+
+def sources(generated_inc_dir):
+    """The Linux build's source list (tools/build_game.py runtime_sources): every runtime *.c and *.cpp,
+    platform/*.c, ui/*.cpp and Dear ImGui of this OS, then AMD FSR 2's core and Vulkan backend and FSR 3's
+    shared, backends and components."""
+    pats = ['*.c', '*.cpp', 'platform/*.c', 'ui/*.cpp',
+            'third_party/imgui/*.cpp', 'third_party/imgui/backends/*.cpp']
+    for pat in pats:
+        for path in sorted(RUNTIME.glob(pat)):
+            if path.name in LIFT_ONLY or other_os(path):
+                continue
+            yield path
+    yield RUNTIME / 'third_party' / 'fsr2' / 'ffx_fsr2.cpp'
+    yield RUNTIME / 'third_party' / 'fsr2' / 'vk' / 'ffx_fsr2_vk.cpp'
+    fsr3 = RUNTIME / 'third_party' / 'fsr3' / 'src'
+    for pat in ('shared/*.cpp', 'shared/*.h', 'backends/shared/*.cpp', 'backends/shared/blob_accessors/*.cpp',
+                'backends/vk/*.cpp', 'components/*/*.cpp'):
+        for path in sorted(fsr3.glob(pat)):
+            if path.is_file() and path.suffix == '.cpp':
+                yield path
 
 
 def main():
@@ -116,18 +147,28 @@ def main():
         print('check_compile: clang not found')
         return 1
     dirs, fetched = include_dirs()
-    flags = ['clang', '-fsyntax-only', '-Wall', '-fno-strict-aliasing',
-             '-I', str(RUNTIME), '-I', str(RUNTIME / 'third_party' / 'imgui')]
-    for d in dirs:
-        flags += ['-I', str(d)]
+    fsr3 = RUNTIME / 'third_party' / 'fsr3'
     checked, failed = 0, 0
-    for path in sources():
-        run = subprocess.run([*flags, str(path)], capture_output=True, text=True)
-        if run.returncode:
-            failed += 1
-            first = next((line for line in run.stderr.splitlines() if 'error:' in line), 'unknown error')
-            print(f'FAIL {path.relative_to(ROOT)}: {first}')
-        checked += 1
+    with tempfile.TemporaryDirectory() as inc_work:
+        inc = Path(inc_work)
+        byte_array_include(RUNTIME / 'lua' / 'menu_mod.lua', 'menu_mod.inc', inc)
+        byte_array_include(RUNTIME / 'ui' / 'fonts' / 'Roboto-Medium.ttf', 'roboto_ttf.inc', inc)
+        flags = ['clang', '-fsyntax-only', '-Wall', '-fno-strict-aliasing',
+                 '-DFFX_FSR3UPSCALER', '-DFFX_FI', '-DFFX_GCC',
+                 '-I', str(RUNTIME), '-I', str(RUNTIME / 'third_party' / 'imgui'),
+                 '-I', str(inc)]
+        for p in ('include', 'src/shared', 'src/backends/shared', 'src/backends/shared/blob_accessors',
+                  'src/components', 'generated'):
+            flags += ['-I', str(fsr3 / p)]
+        for d in dirs:
+            flags += ['-I', str(d)]
+        for path in sources(inc):
+            run = subprocess.run([*flags, str(path)], capture_output=True, text=True)
+            if run.returncode:
+                failed += 1
+                first = next((line for line in run.stderr.splitlines() if 'error:' in line), 'unknown error')
+                print(f'FAIL {path.relative_to(ROOT)}: {first}')
+            checked += 1
     print(f'check_compile: {checked} files checked{", headers fetched into toolchain/deps-check" if fetched else ""}, '
           f'{failed} failed')
     return 1 if failed else 0
