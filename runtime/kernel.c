@@ -327,6 +327,7 @@ static int core_lazy(void) {
     return g_core_lazy;
 }
 
+static void pc_sampler(void *arg);
 static void diag_init(void);
 static void ap_init(void);
 
@@ -690,6 +691,154 @@ static void diag_init(void) {
     if (g_diag) {
         kern_host_track = 1;
         rt_log("core-diag: on (TOTK_CORE_DIAG)");
+    }
+    if (rt_trace & RT_TRACE_SCHED) plat_thread_spawn(pc_sampler, NULL, "pc-sampler", 0);
+}
+
+// ---- TOTK_TRACE=sched: where the presenting thread's lifted code runs. A thread of its own samples the render
+// thread's current guest pc about 50 times a second into a histogram; windows in which the thread waits are not
+// counted (the waits have their own accounting). The report at exit names the hottest addresses through the map
+// (ldr_describe) - the stall attributions showed the render thread executing guest code, and this says where.
+#define PC_SLOTS 4096
+typedef struct { uint64_t pc, n; } PcSample;
+static PcSample g_pc_samples[PC_SLOTS];
+static uint64_t g_pc_n, g_pc_blocked, g_pc_start;
+
+// The same samples again, but only those since the previous frame end: what the presenting thread
+// executed while the current frame ran, which the run-wide histogram hides under the by-design
+// pacing. kern_pc_frame_end (perf.c, every present) reports a long frame's samples and clears.
+static PcSample g_pc_slow[PC_SLOTS];
+static uint64_t g_pc_slow_n;
+
+// The other guest threads: the scene and battle loads run on the game's main thread, and this is where
+// their time sits - the presenting thread only paces through those windows.
+static PcSample g_pc_thr[PC_SLOTS];
+static uint64_t g_pc_thr_n;
+
+static void pc_add_to(PcSample *tab, uint64_t pc) {
+    uint32_t i = (uint32_t)(((pc >> 2) * 0x9E3779B97F4A7C15ull) >> 40) & (PC_SLOTS - 1);
+    for (uint32_t probe = 0; probe < PC_SLOTS; probe++, i = (i + 1) & (PC_SLOTS - 1)) {
+        if (!tab[i].pc) {
+            tab[i] = (PcSample){pc, 1};
+            return;
+        }
+        if (tab[i].pc == pc) {
+            tab[i].n++;
+            return;
+        }
+    }
+    uint32_t floor = 0;   // full: the rarest entry gives way, the histogram stays representative of the hot code
+    for (uint32_t k = 1; k < PC_SLOTS; k++)
+        if (tab[k].n < tab[floor].n) floor = k;
+    tab[floor] = (PcSample){pc, 1};
+}
+
+static void pc_sample_add(uint64_t pc) {
+    pc_add_to(g_pc_samples, pc);
+    pc_add_to(g_pc_slow, pc);
+    g_pc_slow_n++;
+}
+
+static void pc_sampler(void *arg) {
+    (void)arg;
+    g_pc_start = kern_now_ns();
+    for (;;) {
+        if (!(rt_trace & RT_TRACE_SCHED)) return;
+        plat_sleep_ms(20);
+        lock();
+        RtThread *t = g_render;
+        if (t && t->cur) {
+            if (t->wkind == W_NONE) {
+                pc_sample_add(t->cur->pc);
+                g_pc_n++;
+            } else {
+                g_pc_blocked++;
+            }
+        }
+        // The other guest threads: the scene and battle loads run on the game's main thread, and this is
+        // where their time sits - the presenting thread only paces through those windows. Skipped: the
+        // presenting thread itself (it has its own histogram) and everything not running or blocked.
+        for (t = g_all; t; t = t->all) {
+            if (t == g_render || !t->cur) continue;
+            if (t->wkind == W_NONE) {
+                pc_add_to(g_pc_thr, t->cur->pc);
+                g_pc_thr_n++;
+            }
+        }
+        unlock();
+    }
+}
+
+static int pc_by_n(const void *a, const void *b) {
+    uint64_t x = ((const PcSample *)a)->n, y = ((const PcSample *)b)->n;
+    return x < y ? 1 : x > y ? -1 : 0;
+}
+
+// The exit report: the hottest pcs of the presenting thread, named through the map. The histogram has a single
+// writer (the sampler), so the copy under the lock is consistent.
+void kern_pc_report(void) {
+    if (!(rt_trace & RT_TRACE_SCHED)) return;
+    lock();
+    PcSample s[PC_SLOTS];
+    int n = 0;
+    for (int i = 0; i < PC_SLOTS; i++)
+        if (g_pc_samples[i].pc) s[n++] = g_pc_samples[i];
+    uint64_t total = g_pc_n, blocked = g_pc_blocked, span = g_pc_start ? kern_now_ns() - g_pc_start : 0;
+    unlock();
+    if (!n) {
+        rt_log("pc-samples: none (the presenting thread had not started or stayed blocked)");
+        return;
+    }
+    qsort(s, n, sizeof *s, pc_by_n);
+    rt_log("pc-samples: %llu of the presenting thread over %.1f s (%llu samples while blocked, not counted); the "
+           "hottest lifted code:",
+           (unsigned long long)total, span / 1e9, (unsigned long long)blocked);
+    for (int i = 0; i < n && i < 8; i++) {
+        char d[96];
+        rt_log("  %5.1f%%  %s", 100.0 * s[i].n / total, ldr_describe(s[i].pc, d, sizeof d));
+    }
+    // The other guest threads: where the scene and battle loads actually ran.
+    int tn = 0;
+    PcSample ts[PC_SLOTS];
+    uint64_t ttotal = 0;
+    for (int i = 0; i < PC_SLOTS; i++)
+        if (g_pc_thr[i].pc) {
+            ts[tn++] = g_pc_thr[i];
+            ttotal += g_pc_thr[i].n;
+        }
+    if (tn) {
+        qsort(ts, tn, sizeof *ts, pc_by_n);
+        rt_log("pc-samples: all threads, %llu samples; the hottest lifted code:", (unsigned long long)ttotal);
+        for (int i = 0; i < tn && i < 8; i++) {
+            char d[96];
+            rt_log("  %5.1f%%  %s", 100.0 * ts[i].n / ttotal, ldr_describe(ts[i].pc, d, sizeof d));
+        }
+    }
+}
+
+// The presenting thread reached the end of a frame that took frame_ns: every frame clears the
+// since-last-frame histogram, and a frame of 150 ms or more reports what it executed - the
+// battle-entry and scene-load stalls the run-wide histogram hides under the by-design pacing.
+void kern_pc_frame_end(uint64_t frame_ns) {
+    if (!(rt_trace & RT_TRACE_SCHED)) return;
+    lock();
+    uint64_t total = g_pc_slow_n;
+    PcSample s[PC_SLOTS];
+    int n = 0;
+    if (total) {
+        for (int i = 0; i < PC_SLOTS; i++)
+            if (g_pc_slow[i].pc) s[n++] = g_pc_slow[i];
+        memset(g_pc_slow, 0, sizeof g_pc_slow);
+        g_pc_slow_n = 0;
+    }
+    unlock();
+    if (frame_ns < 150ull * 1000000ull || !n) return;
+    qsort(s, n, sizeof *s, pc_by_n);
+    rt_log("pc-samples: the %.1f ms frame ran %llu samples; the hottest lifted code:", frame_ns / 1e6,
+           (unsigned long long)total);
+    for (int i = 0; i < n && i < 5; i++) {
+        char d[96];
+        rt_log("  %5.1f%%  %s", 100.0 * s[i].n / total, ldr_describe(s[i].pc, d, sizeof d));
     }
 }
 

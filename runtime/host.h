@@ -47,6 +47,7 @@ enum { PERF_CNT_PIPE_ASYNC, PERF_CNT_PIPE_SKIP, PERF_CNT_TEX_UP, PERF_CNT_TEX_RE
        PERF_CNT_PIPE_WAIT, PERF_CNT_ONESHOT_WAIT, PERF_CNT_PIPE_BUILT, PERF_CNT_TEX_NEW, PERF_CNT_TEX_ALIAS,
        PERF_CNT_WB, PERF_CNT_WB_SKIP, PERF_CNT_N };
 void perf_count(int kind);
+void perf_upload_peak(uint64_t bytes);          // largest single texture upload since the last 60-frame summary
 void perf_present(uint64_t frame);
 void perf_summary_flush(void);                  // prints the frame-time summary of the running period (exit); the 60 s lines come from perf_present
 void gfx_exit_log(void);                        // back end's lines for the exit summary (weak no-op in prof_win.c)
@@ -116,6 +117,7 @@ const char *hostfn_name(uint64_t addr);                    // name registered at
 void hostfn_seal(void);                                    // build the dispatch table (rt_dispatch_init over every
                                                            // linked module); idempotent; registration ends here
 uint64_t hostfn_calls(void);                               // host-function calls so far, all threads
+uint64_t hostfn_ns_take(void);                             // TOTK_TRACE=host: host-function time since the last take
 int hostfn_count(void);                                    // registered host functions (slots); fixed after hostfn_seal
 const char *hostfn_slot_name(int i);                       // name of slot i, NULL past the end
 void hostfn_snapshot(uint64_t *out, int n);                // call counts of the first n slots (coverage.c phases)
@@ -267,6 +269,8 @@ int kern_core_diag_on(void);                               // TOTK_CORE_DIAG
 void kern_core_diag_frame(uint64_t frame, uint64_t interval_ns);   // perf_present, every present (also logs the
                                                            // asynchronous preemption counters)
 void kern_sched_report(uint64_t frame);                    // TOTK_TRACE=sched: per-thread time split, on present
+void kern_pc_frame_end(uint64_t frame_ns);                 // TOTK_TRACE=sched: clear the frame's pc samples; a 150 ms frame reports them
+void kern_pc_report(void);                                 // TOTK_TRACE=sched: where the presenting thread's lifted code ran, at exit
 uint32_t kern_handle_new(int kind, void *obj);             // kind: KERN_SESSION or KERN_TMEM (ipc.c)
 void *kern_handle_get(uint32_t h, int kind);
 void kern_handle_close(uint32_t h);                        // CloseHandle from the host side, any thread; fatal on a
@@ -371,6 +375,7 @@ int probe_dpi(void);                                       // dpi_probe_win.c (W
 int probe_loader(void), probe_kernel(void), probe_ipc(void), probe_services(void), probe_fs(void);
 int probe_gfx_abi(void);                                   // gfx_abi_probe.c
 int probe_vkdevice(void);                                 // vk_device.c
+int probe_texup(void);                                    // vk_texture.c: the pooled texture unpack vs the serial one
 int probe_nvn(void), probe_nvn_tex(void);                  // nvn_probe.c, nvn_tex_probe.c
 int probe_window(void);                                    // gfx_window_probe.c
 int probe_shader(void);                                    // gfx_shader.c

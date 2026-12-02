@@ -42,12 +42,15 @@ typedef struct {
     uint64_t original;   // observers: the guest definition rt_original calls
     uint64_t calls;
     int blocking;        // runs with the virtual core given up (hostfn_blocking)
+    uint64_t ns;         // TOTK_TRACE=host: the time fn took, per slot
 } Slot;
 static Slot slots[MAX_HOSTFN];
 static int nslots;
 static RtHostEntry added[MAX_ADDED];
 static int nadded;
 static int sealed;
+static volatile uint64_t timed_ns;   // TOTK_TRACE=host: fn time across all slots, read and reset per window
+static __thread int timed_depth;     // a nested host call counts into the outer call's time, not twice
 
 static void table_bounds(int observers, const RtHostEntry **start, const RtHostEntry **stop) {
 #ifdef __APPLE__
@@ -112,6 +115,7 @@ void hostfn_add_override(const char *name, GuestFn fn) {
 }
 
 static void hostfn_entry(Cpu *c);
+static void hostfn_timed_entry(Cpu *c);   // TOTK_TRACE=host: the same dispatch, timed
 
 static uint64_t slot_addr(int i) { return RT_HOSTFN_BASE + 16ull * (uint64_t)i; }
 
@@ -124,7 +128,7 @@ uint64_t hostfn_register(const char *name, GuestFn fn) {
     uint64_t a = slot_addr(nslots);
     if (a >= RT_RET_HOST) rt_fatal("hostfn_register: host-function window full");
     slots[nslots] = (Slot){.name = name, .fn = fn, .blocking = !strncmp(name, "_ZN2nn2fs", 9)};
-    rt_register_host(a, hostfn_entry);
+    rt_register_host(a, rt_trace & RT_TRACE_HOSTCALL ? hostfn_timed_entry : hostfn_entry);
     nslots++;
     return a;
 }
@@ -171,6 +175,36 @@ __attribute__((noinline)) static void hostfn_blocking(Cpu *c, GuestFn fn) {
     kern_core_back(&away);
 }
 
+// TOTK_TRACE=host: like hostfn_entry, but times every outermost call (kern_now_ns deltas) into the slot's and the
+// global total; nested host calls (a host function calling guest code that calls back in) count into the outer call's
+// time. Registered for every slot when the trace bit is set at start-up, so a capture runs either this entry or the
+// plain one, never both; the plain entry keeps its tail call.
+static void hostfn_timed_entry(Cpu *c) {
+    uint64_t i = (c->pc - RT_HOSTFN_BASE) >> 4;
+    if (__builtin_expect((c->pc & 15) || i >= (uint64_t)nslots, 0)) bad_entry(c);
+    Slot *s = &slots[i];
+    uint64_t n = __atomic_fetch_add(&s->calls, 1, __ATOMIC_RELAXED);
+    if (__builtin_expect(!n && (rt_trace & RT_TRACE_HOSTCALL), 0)) {
+        char lr[96];
+        rt_log("host call %s from %s", s->name, ldr_describe(c->x[30] - 4, lr, sizeof lr));
+    }
+    if (timed_depth) {   // nested: the outer call's time covers it
+        if (s->blocking) hostfn_blocking(c, s->fn);
+        else if (kern_host_track && c->thread) hostfn_tracked(c, s->fn);
+        else s->fn(c);
+        return;
+    }
+    timed_depth = 1;
+    uint64_t t0 = kern_now_ns();
+    if (s->blocking) hostfn_blocking(c, s->fn);
+    else if (kern_host_track && c->thread) hostfn_tracked(c, s->fn);
+    else s->fn(c);
+    uint64_t dt = kern_now_ns() - t0;
+    timed_depth = 0;
+    __atomic_fetch_add(&s->ns, dt, __ATOMIC_RELAXED);
+    __atomic_fetch_add(&timed_ns, dt, __ATOMIC_RELAXED);
+}
+
 static void hostfn_entry(Cpu *c) {
     uint64_t i = (c->pc - RT_HOSTFN_BASE) >> 4;
     if (__builtin_expect((c->pc & 15) || i >= (uint64_t)nslots, 0)) bad_entry(c);
@@ -214,6 +248,9 @@ uint64_t hostfn_calls(void) {
 
 int hostfn_count(void) { return nslots; }
 
+// TOTK_TRACE=host: the host-function time accumulated since the last call (all threads), for the perf line's window.
+uint64_t hostfn_ns_take(void) { return __atomic_exchange_n(&timed_ns, 0, __ATOMIC_RELAXED); }
+
 const char *hostfn_slot_name(int i) { return i >= 0 && i < nslots ? slots[i].name : NULL; }
 
 // KarPur: the running call counts, read without stopping the guest; coverage.c takes one at every phase change and
@@ -227,14 +264,26 @@ static int by_calls(const void *a, const void *b) {
     return x < y ? 1 : x > y ? -1 : 0;
 }
 
+static int by_ns(const void *a, const void *b) {
+    uint64_t x = (*(const Slot *const *)a)->ns, y = (*(const Slot *const *)b)->ns;
+    return x < y ? 1 : x > y ? -1 : 0;
+}
+
 void hostfn_report(void) {
     static const Slot *order[MAX_HOSTFN];
     int n = 0;
     for (int i = 0; i < nslots; i++)
         if (__atomic_load_n(&slots[i].calls, __ATOMIC_RELAXED)) order[n++] = &slots[i];
-    qsort(order, n, sizeof *order, by_calls);
-    rt_log("host calls: %llu in %d of %d host functions", (unsigned long long)hostfn_calls(), n, nslots);
-    for (int i = 0; i < n; i++) rt_log("  %10llu  %s", (unsigned long long)order[i]->calls, order[i]->name);
+    int timed = 0;
+    for (int i = 0; i < nslots; i++)
+        if (slots[i].ns) timed = 1;
+    qsort(order, n, sizeof *order, timed ? by_ns : by_calls);
+    rt_log("host calls: %llu in %d of %d host functions%s", (unsigned long long)hostfn_calls(), n, nslots,
+           timed ? ", slowest first" : "");
+    for (int i = 0; i < n; i++)
+        if (timed) rt_log("  %10llu  %9.1f ms  %s", (unsigned long long)order[i]->calls, order[i]->ns / 1e6,
+                          order[i]->name);
+        else rt_log("  %10llu  %s", (unsigned long long)order[i]->calls, order[i]->name);
 }
 
 uint64_t rt_call(Cpu *c, uint64_t fn, int n, ...) {
