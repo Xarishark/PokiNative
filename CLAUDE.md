@@ -4,6 +4,7 @@ Static recompilation of *Pokémon Scarlet & Violet* (Nintendo Switch, ARM64) int
 
 ## How this project works
 
+- Keep token use proportionate to the task: batch related tool calls, request focused output, avoid rereading unchanged files or repeating findings, and omit routine narration. Do not skip necessary investigation, verification, or safety context.
 - The maintainer owns the game and a console, runs everything on a Windows PC (Ryzen 7 7800X3D, RX 9070, 32 GB RAM or Ryzen 5 5600X3D, RTX 3080, 16GB RAM) and is a beginner at programming. Explain steps to them in English, one command per code block, with the expected output, and assume nothing is installed that `docs/setup-windows.md` does not set up.
 - Agents never see game files. Tools we write run on the maintainer's PC and print **reports** (versions, hashes, sizes, counts, addresses, symbol names, error messages) that the maintainer pastes back. Design every tool so that its output is useful as such a report and contains no game bytes or key values.
 - Agent sessions start without memory. Record decisions, findings and the next steps in `docs/progress.md` before ending a piece of work.

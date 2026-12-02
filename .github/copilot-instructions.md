@@ -3,6 +3,7 @@
 ## Language & Communication
 - Always respond in English, regardless of the language used in repository files, comments, or commit history.
 - Keep explanations concise, direct, and focused on actionable code changes.
+- Keep token use proportionate to the task: batch related tool calls, request focused output, avoid rereading unchanged files or repeating findings, and omit routine narration. Do not skip necessary investigation, verification, or safety context.
 - When work is ready for GitHub Desktop, always provide a **GitHub Desktop Summary** and a **GitHub Desktop Description**. Include the changed files and a concise description of the behavior or rule changed, verification performed, and any remaining limitation or next step.
 
 ## Project Context
