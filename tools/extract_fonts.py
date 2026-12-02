@@ -7,8 +7,8 @@ config.local.toml holds them in its update partition; the console's firmware wor
 NCA files or as a .zip of one (read in place, nothing unpacked).
 
 A base game as NSP or NUP with no firmware has no source for them: then nothing is extracted, and runtime/ov_system.c
-uses the free fallback fonts of runtime/fonts (Noto Sans and Noto Sans CJK, SIL Open Font License; no Nintendo button
-icons). A firmware without the font titles is refused with a reason for the player as the last line.
+uses the free fallback fonts of runtime/fonts (Noto Sans CJK JP, SC, TC and KR, SIL Open Font License; no Nintendo
+button icons). A firmware without the font titles is refused with a reason for the player as the last line.
 
 The work is done by MacNativeGames' extract_shared_fonts.py (tools/vendor/macnativegames, unmodified): it verifies
 every NCA FS header, all six IVFC levels and each BFTTF header. The keys file is read by that script; key values are
@@ -156,7 +156,7 @@ def main():
         source = ['--xci', base]
     else:
         print('no firmware given and the base game is not an XCI: no system fonts to extract; the game uses the free '
-              'fallback fonts (runtime/fonts: Noto Sans, Noto Sans CJK; the Nintendo button icons stay blank)')
+              'fallback fonts (runtime/fonts: Noto Sans CJK; the Nintendo button icons stay blank)')
         return
     a.out.parent.mkdir(parents=True, exist_ok=True)
     sys.argv = ['extract_shared_fonts.py', '--keys', keys, *source, '--output', str(a.out)]

@@ -16,7 +16,9 @@ The shared system fonts come from an XCI, or from the console's firmware (a fold
 game as NSP or NUP without firmware uses the free fallback fonts of runtime/fonts instead (no Nintendo button icons).
 
   python tools/setup_build.py --base GAME.xci|GAME.nsp --update UPDATE.nsp --keys prod.keys [--firmware FOLDER|ZIP]
-  python tools/setup_build.py --base GAME.nup --keys prod.keys [--firmware FOLDER|ZIP] [--dlc DLC.nsp]
+  python tools/setup_build.py --base GAME.nup [--keys prod.keys] [--firmware FOLDER|ZIP] [--dlc DLC.nsp]
+
+A NUP is unencrypted, so a NUP alone needs no prod.keys; a firmware or a DLC (.nsp) with it does.
 """
 
 import argparse
@@ -69,6 +71,13 @@ class InputError(StepError):
         self.input = name
 
 
+# A firmware given with a NUP but no prod.keys: the firmware's NCAs are encrypted. RecompLauncher asks for prod.keys
+# only for an .xci, an .nsp or a DLC (recomplauncher.json), so the reason says how to go on. The launchers use the same
+# text.
+FIRMWARE_NEEDS_KEYS = ('Reading the firmware needs prod.keys, which a .nup alone does not: leave the firmware out to '
+                       'play with the free fonts, or give your prod.keys too.')
+
+
 def magic(path, offset, want):
     try:
         with open(path, 'rb') as f:
@@ -104,11 +113,17 @@ def check(a):
             raise StepError(f'{kind} not found: {p}')
         if p.suffix.lower() != '.nsp' or not magic(p, 0, b'PFS0'):
             raise StepError(f'the {kind} must be an NSP file: {p.name}')
-    if not a.keys.is_file():
-        raise StepError(f'prod.keys not found: {a.keys}')
-    text = a.keys.read_text(encoding='utf-8', errors='replace')
-    if not re.search(r'^\s*header_key\s*=', text, re.M):
-        raise StepError(f'{a.keys.name} has no header_key: is it prod.keys from your console?')
+    # prod.keys decrypt an XCI or NSP, a DLC (.nsp) and the firmware's NCAs; a NUP is unencrypted and alone needs none.
+    if not a.keys and is_nup and not a.dlc and a.firmware:
+        raise InputError('firmware', FIRMWARE_NEEDS_KEYS)
+    if not a.keys and not (is_nup and not a.dlc):
+        raise StepError('prod.keys are needed for an XCI or NSP base game and for a DLC (.nsp): give them with --keys')
+    if a.keys:
+        if not a.keys.is_file():
+            raise StepError(f'prod.keys not found: {a.keys}')
+        text = a.keys.read_text(encoding='utf-8', errors='replace')
+        if not re.search(r'^\s*header_key\s*=', text, re.M):
+            raise StepError(f'{a.keys.name} has no header_key: is it prod.keys from your console?')
     if a.firmware:
         import extract_fonts   # only here: it needs the cryptography package of the tools
         try:
@@ -126,9 +141,10 @@ def check(a):
     q = lambda p: "'" + str(p.resolve()) + "'" if WIN else json.dumps(str(p.resolve()), ensure_ascii=False)
     dlc = ', '.join(q(d) for d in a.dlc)
     update = q(a.update) if a.update else '""'
+    keys = q(a.keys) if a.keys else '""'   # empty for a NUP alone: the extract tools then load no keys
     (ROOT / 'config.local.toml').write_text(
         f'# Written by tools/setup_build.py\n[game]\nbase = {q(a.base)}\nupdate = {update}\ndlc = [{dlc}]\n\n'
-        f'[keys]\nprod = {q(a.keys)}\n', encoding='utf-8')
+        f'[keys]\nprod = {keys}\n', encoding='utf-8')
 
 
 # A line that names the reason a step failed, and the two lines after it: what the compiler or the resource compiler
@@ -376,7 +392,8 @@ def main():
     ap.add_argument('--base', type=Path, required=True, help='base game XCI, NSP, or RecompLauncher NUP package')
     ap.add_argument('--update', type=Path, help='update NSP; included in a NUP package')
     ap.add_argument('--dlc', type=Path, action='append', default=[], help='DLC NSP (repeatable, optional)')
-    ap.add_argument('--keys', type=Path, required=True, help='prod.keys')
+    ap.add_argument('--keys', type=Path, help='prod.keys; needed for an XCI or NSP, a DLC and a firmware, not for a '
+                    'NUP alone (it is unencrypted)')
     ap.add_argument('--firmware', type=Path, help="the console's firmware for the shared fonts: a folder of its system "
                     'NCAs or a .zip of one; optional (an NSP or NUP base game without it uses free fallback fonts)')
     ap.add_argument('--keep', action='store_true', help='keep the toolchain and the temporary files')
@@ -419,8 +436,8 @@ def main():
     steps = plan(state, fonts_source(a))
     out('PLAN ' + ','.join(steps))
     if not fonts_source(a):
-        out('LOG no firmware given for an NSP or NUP base game: the game uses the free fallback fonts (Noto Sans, '
-            'Noto Sans CJK); the Nintendo button icons stay blank')
+        out('LOG no firmware given for an NSP or NUP base game: the game uses the free fallback fonts (Noto Sans '
+            'CJK, Japanese included); the Nintendo button icons stay blank')
     for n, step in enumerate(steps, 1):
         out(f'STEP {n} {len(steps)} {step}')
         if step in done and step not in ('check', 'cleanup'):

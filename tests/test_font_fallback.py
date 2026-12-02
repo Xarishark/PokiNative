@@ -2,8 +2,9 @@
 
 Compiles runtime/font_fallback.c on its own with a small C harness (clang, or the compiler in $CC) and checks, for each of
 the six shared font types, that the bundled free font of runtime/fonts loads in the layout nn::pl hands out (the 8-byte
-header with the fixed key, then the unchanged font), that a missing folder, a file that is not a font and a cut font are
-refused, and that tools/build_game.py copies runtime/fonts into fallback-fonts next to the exe.
+header with the fixed key, then the unchanged font), that the Standard type's font (Noto Sans CJK JP) maps Latin, kana
+and kanji and the regional fonts their scripts in their cmap, that a missing folder, a file that is not a font and a
+cut font are refused, and that tools/build_game.py copies runtime/fonts into fallback-fonts next to the exe.
 
   python tests/test_font_fallback.py
 """
@@ -21,8 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 FONTS = ROOT / 'runtime' / 'fonts'
 KEY = 0x49621806
-WANT = ['NotoSans-Regular.ttf', 'NotoSansSC-Regular.otf', 'NotoSansSC-Regular.otf', 'NotoSansTC-Regular.otf',
-        'NotoSansKR-Regular.otf', 'NotoSans-Regular.ttf']
+WANT = ['NotoSansJP-Regular.otf', 'NotoSansSC-Regular.otf', 'NotoSansSC-Regular.otf', 'NotoSansTC-Regular.otf',
+        'NotoSansKR-Regular.otf', 'NotoSansJP-Regular.otf']
 
 # Loads type argv[2] from folder argv[1] and writes what it got (header and font) to argv[3]; prints the size.
 HARNESS = r'''
@@ -43,6 +44,41 @@ int main(int argc, char **argv) {
     return 0;
 }
 '''
+
+
+def cmap_has(font, codepoint):
+    """1 when the font's Unicode cmap (format 4 or 12 subtable) maps codepoint to a glyph other than .notdef."""
+    tables = {font[12 + 16 * i:16 + 16 * i]: struct.unpack('>II', font[20 + 16 * i:28 + 16 * i])
+              for i in range(struct.unpack('>H', font[4:6])[0])}
+    base = tables[b'cmap'][0]
+    for i in range(struct.unpack('>H', font[base + 2:base + 4])[0]):
+        platform, encoding, offset = struct.unpack('>HHI', font[base + 4 + 8 * i:base + 12 + 8 * i])
+        if (platform, encoding) not in ((3, 1), (3, 10), (0, 3), (0, 4)):
+            continue
+        p = base + offset
+        kind, = struct.unpack('>H', font[p:p + 2])
+        if kind == 12:
+            for g in range(struct.unpack('>I', font[p + 12:p + 16])[0]):
+                start, end, glyph = struct.unpack('>III', font[p + 16 + 12 * g:p + 28 + 12 * g])
+                if start <= codepoint <= end:
+                    return glyph + codepoint - start != 0
+        elif kind == 4 and codepoint <= 0xffff:
+            segs = struct.unpack('>H', font[p + 6:p + 8])[0] // 2
+            ends = struct.unpack(f'>{segs}H', font[p + 14:p + 14 + 2 * segs])
+            for s, end in enumerate(ends):
+                if codepoint > end:
+                    continue
+                start, = struct.unpack('>H', font[p + 16 + 2 * segs + 2 * s:p + 18 + 2 * segs + 2 * s])
+                delta, = struct.unpack('>h', font[p + 16 + 4 * segs + 2 * s:p + 18 + 4 * segs + 2 * s])
+                at = p + 16 + 6 * segs + 2 * s
+                ro, = struct.unpack('>H', font[at:at + 2])
+                if codepoint < start:
+                    break
+                if not ro:
+                    return (codepoint + delta) & 0xffff != 0
+                g, = struct.unpack('>H', font[at + ro + 2 * (codepoint - start):at + ro + 2 * (codepoint - start) + 2])
+                return g != 0 and (g + delta) & 0xffff != 0
+    return False
 
 
 def compiler():
@@ -81,6 +117,15 @@ def main():
             assert coded ^ KEY == len(font), f'type {font_type}: header size'
             assert got[8:] == font, f'type {font_type}: the font bytes changed'
             print(f'font type {font_type}: {name}, {size} bytes, pl header checked')
+
+        # The Standard type carries Japanese on the console: its fallback must cover Latin, kana and kanji, and each
+        # regional font its own script.
+        scripts = {0: 'Aaé€あアー日本語', 1: 'A汉语', 3: 'A漢語', 4: 'A한국어'}
+        for font_type, text in scripts.items():
+            font = (FONTS / WANT[font_type]).read_bytes()
+            missing = [f'U+{ord(ch):04X}' for ch in text if not cmap_has(font, ord(ch))]
+            assert not missing, f'type {font_type} ({WANT[font_type]}) has no glyph for {", ".join(missing)}'
+        print('cmap: type 0 covers Latin, kana and kanji; SC, TC and KR cover their scripts')
 
         assert load(tmp / 'no-such-folder', 0) == (0, b''), 'a missing folder gave a font'
         assert load(FONTS, 6) == (0, b'') and load(FONTS, -1) == (0, b''), 'an invalid type gave a font'

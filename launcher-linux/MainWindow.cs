@@ -170,7 +170,8 @@ sealed class MainWindow : Window
                 Install.BuiltWith(state.Target) == Program.GameBuildRevision) return;
             string extension = Path.GetExtension(state.Base);
             bool nup = extension.Equals(".nup", StringComparison.OrdinalIgnoreCase);
-            if (!File.Exists(state.Base) || (!nup && !File.Exists(state.Update)) || !File.Exists(state.Keys) ||
+            if (!File.Exists(state.Base) || (!nup && !File.Exists(state.Update)) ||
+                ((state.Keys.Length > 0 || Install.KeysNeeded(state.Base, state.Dlc, state.Firmware)) && !File.Exists(state.Keys)) ||
                 (state.Firmware.Length > 0 && !Install.FirmwareFound(state.Firmware)))
             {
                 Setup();
@@ -629,7 +630,7 @@ sealed class MainWindow : Window
             Card(Stack(Text("Your game files", 20),
                 Pick("base", "Base game (.xci, .nsp, or .nup)", state.Base, false, v => state.Base = v, "xci", "nsp", "nup"),
                 Pick("update", "Update (.nsp; required unless using .nup)", state.Update, false, v => state.Update = v, "nsp"),
-                Pick("keys", "Your console's prod.keys", state.Keys, false, v => state.Keys = v, "keys"),
+                Pick("keys", "Your console's prod.keys (not needed for a .nup alone)", state.Keys, false, v => state.Keys = v, "keys"),
                 Pick("firmware", "Firmware folder or .zip (optional; without it NSP or NUP use free fonts, no button icons)", state.Firmware, true, v => state.Firmware = v),
                 Pick("dlc", "DLC (.nsp, optional)", state.Dlc, false, v => state.Dlc = v, "nsp"))),
             Card(Stack(Text("Ready to build", 20),
@@ -692,8 +693,11 @@ sealed class MainWindow : Window
         }
         string baseExtension = Path.GetExtension(state.Base);
         bool nup = baseExtension.Equals(".nup", StringComparison.OrdinalIgnoreCase);
-        if (!File.Exists(state.Base) || (!nup && !File.Exists(state.Update)) || !File.Exists(state.Keys))
-            throw new IOException("Select the base game, its update unless it is a NUP package, and prod.keys.");
+        // A NUP alone is unencrypted and needs no prod.keys; a typed path must still exist.
+        if (!File.Exists(state.Base) || (!nup && !File.Exists(state.Update)) ||
+            ((state.Keys.Length > 0 || Install.KeysNeeded(state.Base, state.Dlc, state.Firmware)) && !File.Exists(state.Keys)))
+            throw new IOException("Select the base game, its update unless it is a NUP package, and prod.keys " +
+                                  "(a .nup needs them only with a DLC or a firmware).");
         if (nup && state.Update.Length > 0)
             throw new IOException("The NUP package already supplies the game update. Clear the separate update field.");
         if (state.Firmware.Length > 0 && !Install.FirmwareFound(state.Firmware))

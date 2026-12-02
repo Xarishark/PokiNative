@@ -90,6 +90,13 @@ static class Install
     public static bool FirmwareFound(string path) =>
         Directory.Exists(path) || (File.Exists(path) && path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
 
+    // prod.keys decrypt an XCI or NSP, a DLC (.nsp) and the firmware; a NUP is unencrypted, so a NUP alone needs none.
+    public static bool KeysNeeded(string game, string dlc, string firmware) =>
+        !game.EndsWith(".nup", StringComparison.OrdinalIgnoreCase) || dlc.Length > 0 || firmware.Length > 0;
+    // The reason for a firmware given with a NUP and no prod.keys (the same text as tools/setup_build.py).
+    public const string FirmwareNeedsKeys = "Reading the firmware needs prod.keys, which a .nup alone does not: leave the "
+                                          + "firmware out to play with the free fonts, or give your prod.keys too.";
+
     static readonly Dictionary<string, (string Text, int Weight)> Steps = new()
     {
         ["check"] = ("Checking the game files", 1),
@@ -292,7 +299,8 @@ static class Install
         if (!File.Exists(python)) throw new IOException("Bundled Linux Python is missing.");
         var arguments = new List<string> { "tools/setup_build.py", "--base", input.Base };
         if (input.Update.Length > 0) arguments.AddRange(["--update", input.Update]);
-        arguments.AddRange(["--keys", input.Keys, "--keep"]);
+        if (input.Keys.Length > 0) arguments.AddRange(["--keys", input.Keys]);   // none for a NUP alone (unencrypted)
+        arguments.Add("--keep");
         if (input.Firmware.Length > 0) arguments.AddRange(["--firmware", input.Firmware]);
         if (input.Dlc.Length > 0) arguments.AddRange(["--dlc", input.Dlc]);
         using var writer = new StreamWriter(Path.Combine(root, "launcher-linux.log"), append: true) { AutoFlush = true };

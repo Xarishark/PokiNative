@@ -5,15 +5,17 @@
 // fallback-fonts folder next to karpur.exe (tools/build_game.py copies runtime/fonts there) and hands it to the game in
 // the layout pl writes into its shared memory: an 8-byte header, then the plain TrueType or OpenType font.
 //
-//   0 Standard                      Noto Sans (Latin, Greek, Cyrillic)
+//   0 Standard                      Noto Sans CJK JP (Latin, Greek, Cyrillic, kana and kanji: the console's standard
+//                                   font carries Japanese too)
 //   1 Chinese Simplified            Noto Sans CJK SC
 //   2 Chinese Simplified extension  Noto Sans CJK SC (the same file)
 //   3 Chinese Traditional           Noto Sans CJK TC
 //   4 Korean                        Noto Sans CJK KR
-//   5 Nintendo extension            Noto Sans as a placeholder: the button icons have no free equivalent, so they are
+//   5 Nintendo extension            Noto Sans CJK JP as a placeholder (the smallest bundled font; the copy loaded
+//                                   for type 0 is shared): the button icons have no free equivalent, so they are
 //                                   missing (blank or a box) instead of a fatal stop
 //
-// The fonts are under the SIL Open Font License 1.1 (runtime/fonts/OFL-*.txt). Standard C only, so
+// The fonts are under the SIL Open Font License 1.1 (runtime/fonts/OFL-NotoSansCJK.txt). Standard C only, so
 // tests/test_font_fallback.py compiles this file on its own.
 #include <stdint.h>
 #include <stdio.h>
@@ -27,8 +29,8 @@
 #define FALLBACK_MAX (64 << 20)
 
 static const char *const fallback_files[OV_SHARED_FONT_TYPES] = {
-    "NotoSans-Regular.ttf", "NotoSansSC-Regular.otf", "NotoSansSC-Regular.otf",
-    "NotoSansTC-Regular.otf", "NotoSansKR-Regular.otf", "NotoSans-Regular.ttf"};
+    "NotoSansJP-Regular.otf", "NotoSansSC-Regular.otf", "NotoSansSC-Regular.otf",
+    "NotoSansTC-Regular.otf", "NotoSansKR-Regular.otf", "NotoSansJP-Regular.otf"};
 
 const char *ov_fallback_font_file(int type) {
     return type >= 0 && type < OV_SHARED_FONT_TYPES ? fallback_files[type] : NULL;

@@ -81,7 +81,12 @@ static class Program
         if (!nup && !File.Exists(inp.Update))
             return WrongInput("update", inp.Update == "" ? "An .xci or .nsp base game needs its 4.0.0 update (.nsp)."
                                                          : "The update (.nsp) given with --update was not found.");
-        if (!File.Exists(inp.Keys)) return Fail("The prod.keys given with --keys was not found.");
+        // A NUP is unencrypted: a NUP alone needs no prod.keys (recomplauncher.json asks for them only for an .xci, an
+        // .nsp or a DLC). A firmware with a NUP does need them; that names the firmware, the input the player can change.
+        if (inp.Keys == "" && nup && inp.Dlc == "" && inp.Firmware != "") return WrongInput("firmware", Builder.FirmwareNeedsKeys);
+        if ((inp.Keys != "" || Builder.KeysNeeded(inp.Base, inp.Dlc, inp.Firmware)) && !File.Exists(inp.Keys))
+            return Fail(inp.Keys == "" ? "prod.keys (--keys) are needed for an .xci or .nsp base game and for a DLC."
+                                       : "The prod.keys given with --keys was not found.");
         if (inp.Dlc != "" && !File.Exists(inp.Dlc)) return Fail("The DLC file given with --dlc was not found.");
         // --firmware is optional: without it an NSP or NUP base game uses the free fallback fonts.
         if (inp.Firmware != "" && !Builder.FirmwareFound(inp.Firmware))
