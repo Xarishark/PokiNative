@@ -710,6 +710,11 @@ static uint64_t g_pc_n, g_pc_blocked, g_pc_start;
 static PcSample g_pc_slow[PC_SLOTS];
 static uint64_t g_pc_slow_n;
 
+// The other guest threads: the scene and battle loads run on the game's main thread, and this is where
+// their time sits - the presenting thread only paces through those windows.
+static PcSample g_pc_thr[PC_SLOTS];
+static uint64_t g_pc_thr_n;
+
 static void pc_add_to(PcSample *tab, uint64_t pc) {
     uint32_t i = (uint32_t)(((pc >> 2) * 0x9E3779B97F4A7C15ull) >> 40) & (PC_SLOTS - 1);
     for (uint32_t probe = 0; probe < PC_SLOTS; probe++, i = (i + 1) & (PC_SLOTS - 1)) {
@@ -750,6 +755,16 @@ static void pc_sampler(void *arg) {
                 g_pc_blocked++;
             }
         }
+        // The other guest threads: the scene and battle loads run on the game's main thread, and this is
+        // where their time sits - the presenting thread only paces through those windows. Skipped: the
+        // presenting thread itself (it has its own histogram) and everything not running or blocked.
+        for (t = g_all; t; t = t->all) {
+            if (t == g_render || !t->cur) continue;
+            if (t->wkind == W_NONE) {
+                pc_add_to(g_pc_thr, t->cur->pc);
+                g_pc_thr_n++;
+            }
+        }
         unlock();
     }
 }
@@ -781,6 +796,23 @@ void kern_pc_report(void) {
     for (int i = 0; i < n && i < 8; i++) {
         char d[96];
         rt_log("  %5.1f%%  %s", 100.0 * s[i].n / total, ldr_describe(s[i].pc, d, sizeof d));
+    }
+    // The other guest threads: where the scene and battle loads actually ran.
+    int tn = 0;
+    PcSample ts[PC_SLOTS];
+    uint64_t ttotal = 0;
+    for (int i = 0; i < PC_SLOTS; i++)
+        if (g_pc_thr[i].pc) {
+            ts[tn++] = g_pc_thr[i];
+            ttotal += g_pc_thr[i].n;
+        }
+    if (tn) {
+        qsort(ts, tn, sizeof *ts, pc_by_n);
+        rt_log("pc-samples: all threads, %llu samples; the hottest lifted code:", (unsigned long long)ttotal);
+        for (int i = 0; i < tn && i < 8; i++) {
+            char d[96];
+            rt_log("  %5.1f%%  %s", 100.0 * ts[i].n / ttotal, ldr_describe(ts[i].pc, d, sizeof d));
+        }
     }
 }
 
