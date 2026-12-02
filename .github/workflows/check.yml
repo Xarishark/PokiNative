@@ -12,12 +12,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: Lint the workflow files
-        run: |
-          bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
-          ./actionlint -color
       - name: Refuse game files, keys and generated game code
         run: python tools/check_content.py
+      - name: Lint the workflow files
+        run: |
+          # the download lands in the current directory: do it outside the checkout, or the content
+          # check's scan of every committable file refuses the binary (it did, on the first run)
+          dir=$(mktemp -d)
+          cd "$dir"
+          bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          cd "$GITHUB_WORKSPACE"
+          "$dir/actionlint" -color
       - name: Install tool dependencies
         run: python -m pip install -r tools/requirements.txt
       - name: Install clang, lld and LLVM tools
