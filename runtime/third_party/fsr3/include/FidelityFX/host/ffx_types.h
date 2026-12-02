@@ -24,6 +24,55 @@
 
 #include <stdint.h>
 
+// KarPur: the SDK's sources use MSVC's _countof and the secure string functions without including their headers,
+// which MSVC supplies transitively; GCC and Clang need them spelled out here. Nothing below compiles on MSVC.
+#if !defined(_MSC_VER)
+#include <errno.h>
+#include <string.h>
+#include <wchar.h>
+#ifndef _countof
+#define _countof(arr) (sizeof(arr) / sizeof((arr)[0]))
+#endif
+#if defined(__cplusplus)
+#include <codecvt>   // std::codecvt_utf8, used by ffx_vk.cpp without its include
+#include <locale>    // std::wstring_convert, also used without its include
+#include <cstdarg>
+
+static inline int wcscpy_s(wchar_t *dst, size_t dst_size, const wchar_t *src) {
+    size_t len = wcslen(src);
+    if (!dst_size || len >= dst_size) {
+        if (dst_size) dst[0] = L'\0';
+        return ERANGE;
+    }
+    wmemcpy(dst, src, len + 1);
+    return 0;
+}
+template <size_t N> static inline int wcscpy_s(wchar_t (&dst)[N], const wchar_t *src) {
+    return wcscpy_s(dst, N, src);   // MSVC's two-argument array form
+}
+static inline int strcpy_s(char *dst, size_t dst_size, const char *src) {
+    size_t len = strlen(src);
+    if (!dst_size || len >= dst_size) {
+        if (dst_size) dst[0] = '\0';
+        return ERANGE;
+    }
+    memcpy(dst, src, len + 1);
+    return 0;
+}
+static inline int sprintf_s(char *dst, size_t dst_size, const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    int written = vsnprintf(dst, dst_size, format, args);
+    va_end(args);
+    if (written < 0 || (size_t)written >= dst_size) {
+        dst[0] = '\0';
+        return -1;
+    }
+    return written;
+}
+#endif
+#endif
+
 ///
 /// @defgroup ffxSDK SDK
 /// The SDK module provides detailed descriptions of the various class, structs, and function which comprise the FidelityFX SDK. It is divided into several sub-modules.
@@ -77,7 +126,14 @@
 #define FFX_API __declspec(dllexport)
 #endif // #if defined (FFX_GCC)
 
+// KarPur: the contexts embed many FfxPipelineState structures with wchar_t debug names, which are 2 bytes wide on
+// MSVC and 4 on GCC and Clang; the private context outgrows the 128 KiB blob under the wider wchar_t, so the
+// non-MSVC size doubles. Host-side only: the game never sees these structures.
+#if defined(_MSC_VER)
 #define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 128)
+#else
+#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 256)
+#endif
 
 /// Maximum supported number of simultaneously bound SRVs.
 ///
