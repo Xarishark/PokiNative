@@ -148,8 +148,8 @@ static const CfgMeta metas[] = {
     {"STICK_DEADZONE", "8", "0..50", LIVE}, {"MOUSE_SENS", "1", "0..10", LIVE},
     {"STICK_SWAP", "0", "0|1", LIVE}, {"CAMERA_INVERT_X", "0", "0|1", LIVE}, {"CAMERA_INVERT_Y", "0", "0|1", LIVE},
     {"MENU_LANG", "", "en|ru|de", LIVE},
-    // Launcher performance and compatibility options
-    {"ACQUIRE_AHEAD", "0", "0|1", RESTART}, {"CORE_LAZY", "0", "0|1", RESTART},
+    // Both stutter-reduction stages default on; run-ahead remains an independent opt-in below.
+    {"ACQUIRE_AHEAD", "1", "0|1", RESTART}, {"CORE_LAZY", "1", "0|1", RESTART},
     {"SUBMIT_DEFER", "1", "0|1", RESTART}, {"HOT_COOL", "300", "0|300", RESTART},
     // Advanced: scheduling
 #ifdef _WIN32

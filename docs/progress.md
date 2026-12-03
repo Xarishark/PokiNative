@@ -1,5 +1,13 @@
 # Progress
 
+## Default stutter reduction to Aggressive (2026-12-03)
+
+- Runtime defaults `ACQUIRE_AHEAD=1` and `CORE_LAZY=1`, matching Aggressive stutter reduction; Run-ahead remains `0` (Off). Both launchers select Aggressive when these settings are absent and keep that default out of a fresh `karpur.ini`, while saving explicit Off or Standard choices. The Windows settings labels now identify Aggressive and Run-ahead Off as the defaults.
+- Changed files: [runtime/cfg.c](../runtime/cfg.c), [runtime/cfg_probe.c](../runtime/cfg_probe.c), [launcher/MainForm.cs](../launcher/MainForm.cs), [launcher-linux/MainWindow.cs](../launcher-linux/MainWindow.cs), [launcher-linux/Services.cs](../launcher-linux/Services.cs), [launcher-linux/SelfCheck.cs](../launcher-linux/SelfCheck.cs), [tools/check_launcher.py](../tools/check_launcher.py), and this progress record.
+- Verification: `python tools/check_launcher.py` passed; `python tools/check_compile.py` checked 130 files with 0 failures; Windows and Linux launcher builds completed with 0 warnings and 0 errors; `git diff --check` passed. The Linux launcher's `--self-check` stopped at its existing cleanup test's game-running guard before reaching the new settings-persistence assertions.
+- Remaining limitation: the settings persistence self-check has not yet executed in this environment because of that guard.
+- Next: rerun the Linux launcher `--self-check` when no game process blocks its cleanup test, then validate the fresh-install defaults on Windows and Steam Deck.
+
 ## Install and verify the Windows development tools (2026-12-02)
 
 - MSYS2 was registered in Winget but its installation folder was missing. Reinstalled it, updated the package base, and installed the documented UCRT64 Clang, LLD, Ninja, SDL3, Opus, libvpx, zstd, Vulkan and memory-allocator packages. Created `.venv` and installed `tools/requirements.txt`.

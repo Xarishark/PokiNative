@@ -147,11 +147,11 @@ int probe_cfg(void) {
     m = cfg_meta("PERF_OVERLAY");
     CHECK(m && EQ(m->def, "off") && EQ(m->values, "off|fps|full") && m->live, "meta: perf_overlay is live, off by default");
     m = cfg_meta("ACQUIRE_AHEAD");
-    CHECK(m && EQ(m->def, "0") && EQ(m->values, "0|1") && !m->live,
-          "meta: acquire_ahead is off by default and needs a restart");
+    CHECK(m && EQ(m->def, "1") && EQ(m->values, "0|1") && !m->live,
+          "meta: acquire_ahead is on by default and needs a restart");
     m = cfg_meta("CORE_LAZY");
-    CHECK(m && EQ(m->def, "0") && EQ(m->values, "0|1") && !m->live,
-          "meta: core_lazy is off by default and needs a restart");
+    CHECK(m && EQ(m->def, "1") && EQ(m->values, "0|1") && !m->live,
+          "meta: core_lazy is on by default and needs a restart");
     m = cfg_meta("SUBMIT_DEFER");
     CHECK(m && EQ(m->def, "1") && EQ(m->values, "0|1") && !m->live,
           "meta: submit_defer is on by default and needs a restart");

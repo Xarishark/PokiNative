@@ -400,7 +400,7 @@ static class Install
 
     public static void SaveSettings(string root, string fps, string window, bool handheld, string upscaler, string present, string overlay,
         bool fullscreen = false, string shadow = "0", string population = "switch", bool noExclusives = false,
-        bool noTradeEvo = false, string stutter = "off", int sharpness = 80, string gpu = "", bool safeSubmit = false,
+        bool noTradeEvo = false, string stutter = "aggressive", int sharpness = 80, string gpu = "", bool safeSubmit = false,
         bool fsr2 = false, bool fsr2Window = false, string peopleDetail = "1", string pokemonDetail = "1",
         string peopleShown = "12", string ao = "0", string indirectLight = "0", bool keepHotMemory = false,
         string outputRes = "1920x1080", string runAhead = "0", bool replayAsync = false)
@@ -441,8 +441,8 @@ static class Install
         ini.SetDefault("display", "no_exclusives", noExclusives ? "1" : "0", noExclusives);
         ini.SetDefault("display", "no_trade_evo", noTradeEvo ? "1" : "0", noTradeEvo);
         ini.SetDefault("display", "sharpness", sharpness.ToString(), sharpness != 80);
-        ini.SetDefault("performance", "acquire_ahead", stutter == "off" ? "0" : "1", stutter != "off");
-        ini.SetDefault("performance", "core_lazy", stutter == "aggressive" ? "1" : "0", stutter == "aggressive");
+        ini.SetDefault("performance", "acquire_ahead", stutter == "off" ? "0" : "1", stutter != "aggressive");
+        ini.SetDefault("performance", "core_lazy", stutter == "aggressive" ? "1" : "0", stutter != "aggressive");
         string guard = ini.Get("readback_guard") == "0" ? "0" : "1";   // 1 is the runtime default: keep an opt-out line, write nothing fresh
         ini.SetDefault("performance", "readback_guard", guard, guard == "0");
         ini.SetDefault("compatibility", "submit_defer", safeSubmit ? "0" : "1", safeSubmit);

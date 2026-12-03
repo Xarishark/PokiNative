@@ -55,10 +55,9 @@ partial class MainForm : Form
     readonly Button addStreamline = Theme.Button("Download NVIDIA FG files", glyph: Theme.GlyphSetup);
     readonly Label fgNote = Theme.Label("", 9.5f, muted: true);
     readonly Label stutterNote = Theme.Label(
-        "Experimental timing changes that can smooth out the hitches when the game streams in Pokémon and "
-        + "objects. Standard starts the next frame earlier; Aggressive also lets threads share the "
-        + "processor cores more freely, which the console does not do. Leave this off if anything looks "
-        + "wrong.", 9.5f, muted: true);
+        "Timing changes that can smooth out hitches when the game streams in Pokémon and objects. Standard "
+        + "starts the next frame earlier; Aggressive also lets threads share processor cores more freely than "
+        + "the console. Aggressive is the default; switch to Off if anything looks wrong.", 9.5f, muted: true);
     readonly Label modelDetailNote = Theme.Label(
         "Minimum full-detail distance. An active LOD mod may already use a larger distance. This does not change spawning.",
         9.5f, muted: true);
@@ -167,13 +166,13 @@ partial class MainForm : Form
     static readonly (string, string)[] LightingLevels =
         { ("0", "Off (default)"), ("1", "Low"), ("2", "Medium"), ("3", "High") };
     static readonly (string, string)[] Colours = { ("auto", "Automatic (from your game)"), ("violet", "Violet"), ("scarlet", "Scarlet") };
-    // Two runtime switches behind one row (contributed in #49 and #53): both are off by default, and the
-    // launcher writes both so a level is unambiguous. Power users can still set either on its own in the ini.
+    // Two runtime switches behind one row (contributed in #49 and #53); aggressive is the default.
+    // The launcher writes both for an explicit non-default choice. Power users can still set either in the ini.
     static readonly (string, string)[] Stutters =
-        { ("off", "Off (default)"), ("standard", "Standard (experimental)"),
-          ("aggressive", "Aggressive (experimental)") };
+        { ("off", "Off"), ("standard", "Standard (experimental)"),
+          ("aggressive", "Aggressive (default)") };
     static readonly (string, string)[] RunAheads =
-        { ("0", "Off (console pacing)"), ("1", "1 submission in flight"), ("2", "2 (default)"), ("3", "3") };
+        { ("0", "Off (default)"), ("1", "1 submission in flight"), ("2", "2"), ("3", "3") };
     static readonly (string, string)[] ShadowReses =
         { ("0", "Original (1024×1024)"), ("2048", "x2 (2048×2048)"), ("3072", "x3 (3072×3072)"), ("4096", "x4 (4096×4096)"),
           ("off", "Disabled (no sun shadows)") };
@@ -1183,8 +1182,8 @@ partial class MainForm : Form
         Select(ao, built ? ini.Get("ao") : null, "0");
         Select(indirectLight, built ? ini.Get("indirect_light") : null, "0");
         Select(shadowRes, built ? ini.Get("shadow_res") : null, "0");
-        string ahead = (built ? ini.Get("acquire_ahead") : null) ?? "0", lazy = (built ? ini.Get("core_lazy") : null) ?? "0";
-        Select(stutter, lazy != "0" ? "aggressive" : ahead != "0" ? "standard" : "off", "off");
+        string ahead = (built ? ini.Get("acquire_ahead") : null) ?? "1", lazy = (built ? ini.Get("core_lazy") : null) ?? "1";
+        Select(stutter, lazy != "0" ? "aggressive" : ahead != "0" ? "standard" : "off", "aggressive");
         Select(runAhead, built ? ini.Get("run_ahead") : null, "0");
         replayAsync.Checked = ((built ? ini.Get("replay_async") : null) ?? "1") == "1";
         safeSubmit.Checked = (built ? ini.Get("submit_defer") : null) == "0";
@@ -1366,8 +1365,8 @@ partial class MainForm : Form
             ini.SetDefault("display", "no_exclusives", noExclusives.Checked ? "1" : "0", noExclusives.Checked);
             ini.SetDefault("display", "no_trade_evo", noTradeEvo.Checked ? "1" : "0", noTradeEvo.Checked);
             string level = Value(stutter);
-            ini.SetDefault("performance", "acquire_ahead", level == "off" ? "0" : "1", level != "off");
-            ini.SetDefault("performance", "core_lazy", level == "aggressive" ? "1" : "0", level != "off");
+            ini.SetDefault("performance", "acquire_ahead", level == "off" ? "0" : "1", level != "aggressive");
+            ini.SetDefault("performance", "core_lazy", level == "aggressive" ? "1" : "0", level != "aggressive");
             string guard = ini.Get("readback_guard") == "0" ? "0" : "1";   // 1 is the runtime default: keep an opt-out line, write nothing fresh
             ini.SetDefault("performance", "readback_guard", guard, guard == "0");
             ini.SetDefault("compatibility", "submit_defer", safeSubmit.Checked ? "0" : "1", safeSubmit.Checked);

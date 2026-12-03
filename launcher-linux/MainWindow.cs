@@ -792,7 +792,10 @@ sealed class MainWindow : Window
         var pokemonDetail = Choice(["Game (10 m)", "20 m", "40 m", "60 m", "80 m"], "Game (10 m)");
         peopleDetail.SelectedIndex = Math.Max(0, Array.IndexOf(peopleLevels, Capped("people_detail", 10, "1")));
         pokemonDetail.SelectedIndex = Math.Max(0, Array.IndexOf(pokemonLevels, Capped("pokemon_detail", 8, "1")));
-        var stutter = Choice(["off", "standard", "aggressive"], ini.Get("core_lazy") == "1" ? "aggressive" : ini.Get("acquire_ahead") == "1" ? "standard" : "off");
+        string lazy = ini.Get("core_lazy") ?? "1";
+        string ahead = ini.Get("acquire_ahead") ?? "1";
+        var stutter = Choice(["off", "standard", "aggressive"],
+            lazy != "0" ? "aggressive" : ahead != "0" ? "standard" : "off");
         var runAhead = Choice(["0", "1", "2", "3"], ini.Get("run_ahead") ?? "0");
         var replayAsync = new CheckBox { Content = "Replay command buffers on a second thread",
             IsChecked = (ini.Get("replay_async") ?? (OperatingSystem.IsWindows() ? "1" : "0")) == "1" };
