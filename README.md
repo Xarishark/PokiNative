@@ -25,7 +25,7 @@
 > Everything is built from your files, on your PC, for your own use. Do not share it.
 
 > [!IMPORTANT]
-if you want to use framegen DLSS Frame Generation in PokiNative requires an RTX 40-series or newer GPU. RTX 50-series is required for 3×/4× modes.
+> **if you want to use framegen DLSS Frame Generation in PokiNative requires an RTX 40-series or newer GPU. RTX 50-series is required for 3×/4× modes.**
 > Turn on Windows' hardware-accelerated GPU scheduling (Settings > System > Display > Graphics) and restart the PC."
 
 > [!IMPORTANT]
