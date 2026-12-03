@@ -747,9 +747,15 @@ partial class MainForm : Form
         {
             if (!c.Enabled || !map.TryGetValue(key, out var f) || f.Value == "" || f.Source is not ("profile" or "default")) return;
             var items = ((string Value, string Name)[])c.Tag!;
-            if (Array.FindIndex(items, x => x.Value.Equals(f.Value, StringComparison.OrdinalIgnoreCase)) < 0)
-                Fill(c, items.Append((f.Value, f.Value.Replace("x", " \u00d7 "))).ToArray());
-            Select(c, f.Value, fallback);
+            int index = FindOptionIndex(items, f.Value);
+            if (index < 0)
+            {
+                string value = f.Value.Trim();
+                items = items.Append((value, value.Replace("x", " \u00d7 "))).ToArray();
+                Fill(c, items);
+                index = items.Length - 1;
+            }
+            Select(c, items[index].Value, fallback);
         }
         SelectProbe(fpsLimit, "FPS_LIMIT", "60");
         SelectProbe(windowSize, "WINDOW_SIZE", "1920x1080");
@@ -781,9 +787,19 @@ partial class MainForm : Form
     static void Select(ComboBox c, string? value, string fallback)
     {
         var items = ((string Value, string Name)[])c.Tag!;
-        int i = Array.FindIndex(items, x => x.Value.Equals(value ?? fallback, StringComparison.OrdinalIgnoreCase));
-        c.SelectedIndex = i >= 0 ? i : Math.Max(0, Array.FindIndex(items, x => x.Value == fallback));
+        int i = FindOptionIndex(items, value ?? fallback);
+        c.SelectedIndex = i >= 0 ? i : Math.Max(0, FindOptionIndex(items, fallback));
     }
+
+    static int FindOptionIndex((string Value, string Name)[] items, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return -1;
+        string normalized = NormalizeOptionValue(value);
+        return Array.FindIndex(items, x => NormalizeOptionValue(x.Value) == normalized);
+    }
+
+    static string NormalizeOptionValue(string value) =>
+        string.Concat(value.Where(c => !char.IsWhiteSpace(c))).Replace('×', 'x').ToLowerInvariant();
 
     static string? CapDetailSetting(string? value, int maximum) =>
         int.TryParse(value, out int saved) && saved > maximum ? maximum.ToString() : value;

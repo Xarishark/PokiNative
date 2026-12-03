@@ -195,6 +195,34 @@ def shortcut_icon_problems():
     return problems
 
 
+def settings_dropdown_problems():
+    source = (LAUNCHER / 'MainForm.cs').read_text(encoding='utf-8')
+    problems = []
+    for expected in (
+        "int index = FindOptionIndex(items, f.Value);",
+        "Select(c, items[index].Value, fallback);",
+        "int i = FindOptionIndex(items, value ?? fallback);",
+        "char.IsWhiteSpace(c)",
+        ".Replace('×', 'x').ToLowerInvariant()",
+    ):
+        if expected not in source:
+            problems.append(f'Windows settings dropdown matching is missing: {expected}')
+
+    def normalize(value):
+        return ''.join(value.split()).replace('×', 'x').casefold()
+
+    for probed, option in (
+        ('1920 x 1080', '1920x1080'),
+        ('1920 × 1080', '1920x1080'),
+        (' 60 ', '60'),
+        ('DOCKED', 'docked'),
+        ('0', '0'),
+    ):
+        if normalize(probed) != normalize(option):
+            problems.append(f'Equivalent setting values do not match: {probed!r} and {option!r}')
+    return problems
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--payload', action='store_true',
@@ -246,6 +274,8 @@ def main():
           "both launchers start the game with the data paths they resolve (a moved folder keeps working, issue #62)")
     check('Windows shortcut icons', shortcut_icon_problems(),
           'Violet and Scarlet shortcuts use their matching embedded edition artwork')
+    check('Windows settings dropdowns', settings_dropdown_problems(),
+          'probe values reuse matching formatted choices instead of adding raw duplicates')
 
     defaults = cfg_defaults()
     performance_problems = []

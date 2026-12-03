@@ -1,5 +1,14 @@
 # Progress
 
+## Keep formatted launcher setting choices (2026-12-03)
+
+- The Windows launcher now matches probed setting values to existing choices after ignoring whitespace, letter case, and the `×`/`x` resolution separator. A profile value such as `1920 x 1080` therefore selects the existing formatted resolution instead of adding a raw duplicate at the bottom of the dropdown. Genuinely unsupported values remain available as custom entries.
+- Added a launcher check for the normalization behavior and representative resolution, FPS, mode, and frame-generation values.
+- Changed files: [launcher/MainForm.cs](../launcher/MainForm.cs), [tools/check_launcher.py](../tools/check_launcher.py), and this progress record.
+- Verification: `dotnet build launcher\KarPurLauncher.csproj --no-restore --verbosity:minimal` succeeded with 0 warnings and 0 errors; `.venv\Scripts\python.exe tools\check_launcher.py` passed every check, including the new dropdown check; `git diff --check` passed.
+- Remaining limitation: this checkout does not contain the maintainer's installed launcher or game profile, so the exact screenshots cannot be reproduced here.
+- Next: build and run the updated launcher on the affected installation and confirm the formatted options remain without the raw duplicates.
+
 ## Restore edition-specific Windows shortcut icons (2026-12-03)
 
 - Windows game shortcuts now use the launcher's existing Violet or Scarlet artwork instead of relying on the game executable's embedded icon. This restores an edition-coloured shortcut even when the optional game-icon extraction has no icon to add to `karpur.exe`. The launcher wraps the matching embedded 256x256 PNG in a PNG-backed `.ico` and writes it beside the executable under ignored `build/game/`; the shortcut still targets the game executable.
