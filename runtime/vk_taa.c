@@ -1,4 +1,4 @@
-// KarPur temporal anti-aliasing: NVIDIA DLAA on Violet's tone-mapped picture (TOTK_DLAA=1, default off).
+// KarPur temporal reconstruction: DLAA/DLSS or FSR 2/3 on Violet's tone-mapped picture.
 //
 // The approach is ZA Recomp's (runtime/nvn/vulkan/exec.c fsr2_copy, MIT) on what tests BU-BX found in Violet 4.0.0
 // (docs/progress.md 2026-11-08):
@@ -38,7 +38,7 @@
 #include "platform/platform.h"
 
 static struct {
-    int mode;                           // 1 NVIDIA DLAA/DLSS, 2 AMD FSR 2, 3 AMD FSR 3.1.4
+    int mode;                           // 1 NVIDIA DLAA/DLSS, 2 AMD FSR 2, 3 AMD FSR 3
     int resolved_mode, shown_mode;
     int init, ok;                        // pipeline made (ok) or tried
     PFN_vkCmdPushDescriptorSetKHR push;
@@ -92,6 +92,24 @@ static struct {
     int logged;
 } T;
 
+static void taa_name(int mode, int kind, char *buf, size_t cap) {
+    if (!buf || !cap) return;
+    if (mode == 1) {
+        const char *algorithm = kind == 1 ? "NVIDIA DLAA" : kind == 2 ? "NVIDIA DLSS" : "NVIDIA DLSS/DLAA";
+        snprintf(buf, cap, "%s (nvngx_dlss.dll %s)", algorithm, vk_dlaa_version());
+    } else if (mode == 2) {
+        char version[24];
+        vk_fsr2_version(version, sizeof version);
+        snprintf(buf, cap, "AMD FSR 2 %s", version);
+    } else if (mode == 3) {
+        char version[24];
+        vk_fsr3_version(version, sizeof version);
+        snprintf(buf, cap, "AMD FSR 3 %s", version);
+    } else {
+        snprintf(buf, cap, "none");
+    }
+}
+
 int vk_taa_on(void) {
     static int checked, on;
     if (!checked) {
@@ -106,9 +124,15 @@ int vk_taa_on(void) {
             T.sign_y = y && *y ? (float)atof(y) : 1.0f;
             T.bias = b && *b ? (float)atof(b) : 0.0f;
             T.depth_inv = -1;
-            rt_log("%s: on; resolves after fragment shader %08x",
-                   T.mode == 2 ? "fsr2" : T.mode == 3 ? "fsr3" : "dlaa", T.at);
-        } else if (vk_dlaa_wanted()) rt_log("dlaa: TOTK_DLAA=1 but DLSS is not available (see the dlaa: lines above): off");
+            char selected[96];
+            taa_name(T.mode, 0, selected, sizeof selected);
+            rt_log("%s: selected %s; resolves after fragment shader %08x",
+                   T.mode == 2 ? "fsr2" : T.mode == 3 ? "fsr3" : "dlaa", selected, T.at);
+        } else {
+            rt_log("taa: no temporal reconstruction selected");
+            if (vk_dlaa_wanted())
+                rt_log("dlaa: TOTK_DLAA=1 but DLSS is not available (see the dlaa: lines above): off");
+        }
     }
     return on;
 }
@@ -491,7 +515,11 @@ void vk_taa_after_draw(VkExec *ex, uint32_t fs) {
             if (ok) {
                 resolved_mode = 2;
                 static int said;
-                if (!said++) rt_log("fsr3: unavailable; falling back to AMD FSR 2.2.1");
+                if (!said++) {
+                    char version[24];
+                    vk_fsr2_version(version, sizeof version);
+                    rt_log("fsr3: unavailable; falling back to AMD FSR 2 %s", version);
+                }
             }
         }
     } else ok = vk_dlaa_record(c->device, cb, &f);
@@ -515,8 +543,13 @@ void vk_taa_after_draw(VkExec *ex, uint32_t fs) {
     }
     if (up) T.hud_view = vk_exec_target_view(ct->img, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1, 0);
     T.resolved = 1, T.resolved_mode = resolved_mode, T.upscaled = up && T.hud_view, T.sw = w, T.sh = h, T.resolves++;
-    if (fsr3_trace)
-        rt_log("fsr3: resolve %u commands recorded via %s", fsr3_trace, resolved_mode == 3 ? "FSR 3" : "FSR 2 fallback");
+    if (fsr3_trace) {
+        char version[24];
+        if (resolved_mode == 3) vk_fsr3_version(version, sizeof version);
+        else vk_fsr2_version(version, sizeof version);
+        rt_log("fsr3: resolve %u commands recorded via FSR %s%s", fsr3_trace, version,
+               resolved_mode == 3 ? "" : " fallback");
+    }
     // DLSS Frame Generation's inputs of this frame (vk_slfg.cpp tags them at the present, in its command buffer)
     if (T.mode == 1) {
         memcpy(T.fg.cur, T.cur, 64), memcpy(T.fg.prev, reset ? T.cur : T.prev, 64), memcpy(T.fg.proj, T.proj, 64);
@@ -527,11 +560,12 @@ void vk_taa_after_draw(VkExec *ex, uint32_t fs) {
     }
     float ratio = (float)ow / (float)w;
     T.phases = (uint32_t)ceilf(8.0f * ratio * ratio);
-    if (T.resolves == 1 || T.resolves % 3600 == 0)
-        rt_log("%s: %llu frames resolved (%ux%u -> %ux%u, jitter %s)",
-               resolved_mode == 2 ? "fsr2" : resolved_mode == 3 ? "fsr3" : "dlaa",
-               (unsigned long long)T.resolves, w, h, ow, oh,
-               T.jitter_on ? "on" : "not yet");
+    if (T.resolves == 1 || T.resolves % 3600 == 0) {
+        char active[96];
+        taa_name(resolved_mode, up ? 2 : 1, active, sizeof active);
+        rt_log("taa: resolved with %s (%ux%u -> %ux%u; resolve count %llu; jitter %s)",
+               active, w, h, ow, oh, (unsigned long long)T.resolves, T.jitter_on ? "on" : "not yet");
+    }
 }
 
 // ---- the composite at the present (present thread; the replay is not recording then: vk_present_drain comes before
@@ -541,10 +575,21 @@ void vk_taa_present_arm(int up) { T.present_up = up; }
 
 int vk_taa_describe(char *buf, size_t cap) {
     int k = T.shown_kind;
-    const char *name = T.shown_mode == 2 ? "AMD FSR 2" : T.shown_mode == 3 ? "AMD FSR 3.1.4"
-                                                                          : k == 2 ? "NVIDIA DLSS" : "NVIDIA DLAA";
-    if (k == 2) snprintf(buf, cap, "%s %ux%u > %ux%u", name, T.shown_w, T.shown_h, T.shown_ow, T.shown_oh);
-    else if (k == 1) snprintf(buf, cap, "%s", name);
+    if (!buf || !cap) return k;
+    if (!k) {
+        if (!T.mode) {
+            buf[0] = 0;
+            return 0;
+        }
+        taa_name(T.mode, 0, buf, cap);
+        return -1;
+    }
+    taa_name(T.shown_mode, k, buf, cap);
+    if (k == 2) {
+        size_t used = strlen(buf);
+        if (used < cap) snprintf(buf + used, cap - used, " %ux%u > %ux%u", T.shown_w, T.shown_h,
+                                 T.shown_ow, T.shown_oh);
+    }
     return k;
 }
 
@@ -608,7 +653,10 @@ int vk_taa_compose(VkCommandBuffer cb, unsigned slot, VkImage shown, VkFormat fm
     if (T.mode == 1) slfg_frame(cb, &T.fg);   // DLSS Frame Generation only consumes NVIDIA's resolve
     *out = T.img[4], *ow = (int)T.ow, *oh = (int)T.oh;
     static int logged;
-    if (!logged++)     rt_log("%s: the present shows the %ux%u resolved scene with the game's HUD over it",
-           T.shown_mode == 2 ? "fsr2" : T.shown_mode == 3 ? "fsr3" : "dlaa", T.ow, T.oh);
+    if (!logged++) {
+        char active[96];
+        taa_name(T.shown_mode, 2, active, sizeof active);
+        rt_log("taa: the present shows the %ux%u %s scene with the game's HUD over it", T.ow, T.oh, active);
+    }
     return 1;
 }

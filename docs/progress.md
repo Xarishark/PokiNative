@@ -1,5 +1,14 @@
 # Progress
 
+## Report temporal reconstruction and presentation scaling separately (2026-12-03)
+
+- The full performance overlay now shows final presentation scaling separately from temporal reconstruction. The temporal row reports the last successful DLAA/DLSS, FSR 2, or FSR 3 resolve with its version; if a backend is selected but did not resolve on the last frame, it says so rather than implying it was used. The FSR 1 row includes its shader-source version when applied.
+- Runtime logs report the selected temporal backend and version, successful resolve dimensions and periodic resolve counts, FSR 3 fallback to FSR 2, and the final FSR 1 scaler selection/use. DLSS reports `nvngx_dlss.dll`'s Windows file version separately from NGX API `0x15`; the API number is not presented as the DLSS algorithm version. FSR 2/3 versions come from their vendored headers.
+- Changed files: [runtime/ui/menu.cpp](../runtime/ui/menu.cpp), [runtime/ui_text.c](../runtime/ui_text.c), [runtime/ui_text.h](../runtime/ui_text.h), [runtime/vk_dlaa.c](../runtime/vk_dlaa.c), [runtime/vk_dlaa.h](../runtime/vk_dlaa.h), [runtime/vk_fsr.c](../runtime/vk_fsr.c), [runtime/vk_fsr2.cpp](../runtime/vk_fsr2.cpp), [runtime/vk_fsr2.h](../runtime/vk_fsr2.h), [runtime/vk_fsr3.cpp](../runtime/vk_fsr3.cpp), [runtime/vk_fsr3.h](../runtime/vk_fsr3.h), [runtime/vk_taa.c](../runtime/vk_taa.c), [runtime/vk_taa.h](../runtime/vk_taa.h), and this progress record.
+- Verification: `python tools/check_compile.py` checked 130 files with 0 failures using MSYS2 UCRT64 Clang; `python tools/check_content.py` passed; `.venv\Scripts\python.exe tools\check_launcher.py` passed every check; `git diff --check` passed.
+- Remaining limitation: this checkout has no built game or local NVIDIA DLSS runtime DLL, so the overlay and extracted file version could not be visually/runtime-verified against the maintainer's setup.
+- Next: build and run this revision, confirm the overlay's presentation-scaling and temporal-reconstruction rows, then share the matching `karpur.log` entries beginning `taa:`, `dlaa:`, `fsr2:`, `fsr3:`, and `vk: present scaler` if the reported algorithm, version, or resolve status disagrees with the selected settings.
+
 ## Remove repeated setting and center option rows (2026-12-03)
 
 - Removed the duplicate Performance overlay option from the in-game Graphics tab; it remains available on Controls, including Controls-only mode. Centered single-line option text and the two-line label/value notes vertically within each row.

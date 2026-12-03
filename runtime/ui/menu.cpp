@@ -18,6 +18,7 @@
 #include <string.h>
 
 extern "C" int vk_taa_describe(char *buf, size_t cap);   // vk_taa.c: the overlay's words for DLAA / DLSS
+extern "C" void vk_fsr_version(char *buf, size_t cap);   // vk_fsr.c: FSR 1 shader source version
 #include "../vk_slfg.h"
 #include "imgui.h"
 #include "imgui_internal.h"   // SetFocusID, NavCursorVisible
@@ -1663,27 +1664,29 @@ static void perf_label(UiTextId label, const ImVec4 &c) {
 
 static float perf_gb(float mb) { return mb < 0 ? -1 : mb / 1024; }
 
-// The picture lines: the window, the game image the present shows, how the present scales it to the window
-// (gfx_present.c, the last present), the frame limit and the presentation mode in use. The 3D scene's own size
-// (resolution.c) is left out: Violet/Scarlet has no patch set yet to make it differ from the game image, so the row
-// only ever repeated "100%".
+// The picture lines report the final presentation scaling separately from temporal reconstruction, plus the frame
+// limit and presentation mode. The 3D scene's own size (resolution.c) is left out: Violet/Scarlet has no patch set yet
+// to make it differ from the game image, so the row only ever repeated "100%".
 static void perf_picture(const MenuTarget *t, const ImVec4 &c) {
-    char v[5][64];
+    char v[6][128];
     snprintf(v[0], sizeof v[0], menu_text(UI_MENU_OV_FMT_SIZE), t->width, t->height);
     snprintf(v[1], sizeof v[1], menu_text(UI_MENU_OV_FMT_SIZE), (unsigned)t->image_w, (unsigned)t->image_h);
-    char taa[64];
-    int taa_kind = vk_taa_describe(taa, sizeof taa);   // KarPur: DLAA / DLSS (vk_taa.c)
-    if (taa_kind == 2) {   // DLSS made the picture at the window's size: the present shows it 1:1
-        snprintf(v[2], sizeof v[2], "%s", taa);
-    } else if (t->scaler == 2) {
+    char taa[128];
+    int taa_kind = vk_taa_describe(taa, sizeof taa);
+    if (t->scaler == 2) {
         int s = cfg_int("TOTK_SHARPNESS");
-        snprintf(v[2], sizeof v[2], menu_text(UI_MENU_OV_FMT_FSR), s < 0 ? 0 : s > 100 ? 100 : s);
+        char version[24];
+        vk_fsr_version(version, sizeof version);
+        snprintf(v[2], sizeof v[2], menu_text(UI_MENU_OV_FMT_FSR), version, s < 0 ? 0 : s > 100 ? 100 : s);
     } else {
         snprintf(v[2], sizeof v[2], "%s", menu_text(t->scaler ? UI_MENU_OV_SCALE_BILINEAR : UI_MENU_OV_SCALE_NONE));
     }
-    if (taa_kind == 1) {   // DLAA at the game's size; the present's own scaling as before
-        size_t n = strlen(v[2]);
-        snprintf(v[2] + n, sizeof v[2] - n, ", %s", taa);
+    if (taa_kind > 0) {
+        snprintf(v[5], sizeof v[5], "%s", taa);
+    } else if (taa_kind < 0) {
+        snprintf(v[5], sizeof v[5], menu_text(UI_MENU_OV_FMT_NOT_RESOLVED), taa);
+    } else {
+        snprintf(v[5], sizeof v[5], "%s", menu_text(UI_MENU_OV_RECONSTRUCTION_NONE));
     }
     double hz = frame_step_limit_hz();
     snprintf(v[3], sizeof v[3], "%s", menu_text(UI_MENU_OV_NONE));
@@ -1692,14 +1695,14 @@ static void perf_picture(const MenuTarget *t, const ImVec4 &c) {
     snprintf(v[4], sizeof v[4], "%s", pm ? pm : menu_text(UI_MENU_OV_NONE));
     float fg = slfg_shown_fps();   // KarPur TOTK_FRAMEGEN: what DLSS Frame Generation shows (vk_slfg.cpp)
     if (fg > 0) snprintf(v[4], sizeof v[4], "%s, FG %.0f FPS", pm ? pm : menu_text(UI_MENU_OV_NONE), fg);
-    static const UiTextId labels[5] = {UI_MENU_OV_WINDOW, UI_MENU_OV_OUTPUT, UI_MENU_OV_SCALING, UI_MENU_OV_LIMIT,
-                                       UI_MENU_OV_PRESENT};
+    static const UiTextId labels[6] = {UI_MENU_OV_WINDOW, UI_MENU_OV_OUTPUT, UI_MENU_OV_SCALING,
+                                       UI_MENU_OV_RECONSTRUCTION, UI_MENU_OV_LIMIT, UI_MENU_OV_PRESENT};
     if (!ImGui::BeginTable("##perfp", 2, ImGuiTableFlags_SizingFixedFit)) return;
     float vw = 0;
     for (auto &s : v) vw = fmaxf(vw, ImGui::CalcTextSize(s).x);
     ImGui::TableSetupColumn("##p0", ImGuiTableColumnFlags_WidthStretch);
     ImGui::TableSetupColumn("##p1", ImGuiTableColumnFlags_WidthFixed, vw);
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         perf_label(labels[i], c);
         ImGui::TableNextColumn();
         perf_right(v[i], false);

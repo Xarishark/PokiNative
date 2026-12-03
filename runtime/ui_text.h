@@ -179,12 +179,14 @@ typedef enum {
     // number formats of the overlay's cells (printf, one number each)
     UI_MENU_OV_FMT_PCT, UI_MENU_OV_FMT_TEMP, UI_MENU_OV_FMT_POWER, UI_MENU_OV_FMT_MHZ, UI_MENU_OV_FMT_GB,
     UI_MENU_OV_FMT_GB_OF, UI_MENU_OV_GAME_GB, UI_MENU_OV_FMT_MS, UI_MENU_OV_PER_FRAME,
-    // the picture lines: window and game image sizes, the scaling to the window, frame limit and presentation
-    UI_MENU_OV_WINDOW, UI_MENU_OV_OUTPUT, UI_MENU_OV_SCALING, UI_MENU_OV_LIMIT, UI_MENU_OV_PRESENT,
+    // the picture lines: window and game image sizes, presentation scaling, temporal reconstruction, frame limit and presentation
+    UI_MENU_OV_WINDOW, UI_MENU_OV_OUTPUT, UI_MENU_OV_SCALING, UI_MENU_OV_RECONSTRUCTION,
+    UI_MENU_OV_LIMIT, UI_MENU_OV_PRESENT,
     UI_MENU_OV_FMT_SIZE,      // "%ux%u"
-    UI_MENU_OV_FMT_FSR,       // "AMD FSR 1, sharpness %d%%"
-    UI_MENU_OV_SCALE_NONE, UI_MENU_OV_SCALE_BILINEAR,
-    UI_MENU_LAST_ID = UI_MENU_OV_SCALE_BILINEAR,
+    UI_MENU_OV_FMT_FSR,       // "AMD FSR 1 shader v%s, sharpness %d%%"
+    UI_MENU_OV_SCALE_NONE, UI_MENU_OV_SCALE_BILINEAR, UI_MENU_OV_RECONSTRUCTION_NONE,
+    UI_MENU_OV_FMT_NOT_RESOLVED,
+    UI_MENU_LAST_ID = UI_MENU_OV_FMT_NOT_RESOLVED,
     // Saves page (TOTK_SAVE_SLOTS=1, ui/menu.cpp layout_saves): English only, other languages fall back to it
     UI_SAVES_TITLE, UI_SAVES_SLOT, UI_SAVES_EMPTY, UI_SAVES_CURRENT, UI_SAVES_SAVED, UI_SAVES_HINT,
     UI_SAVES_LOAD, UI_SAVES_NEW_GAME, UI_SAVES_COPY, UI_SAVES_RENAME, UI_SAVES_CANCEL, UI_SAVES_LOAD_CONFIRM,

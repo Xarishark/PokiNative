@@ -32,6 +32,12 @@ static void *scratch;
 static uint32_t cur_w, cur_h, cur_ow, cur_oh;
 static bool failed;
 
+void vk_fsr3_version(char *buf, size_t cap) {
+    if (buf && cap) snprintf(buf, cap, "%d.%d.%d",
+                             FFX_FSR3UPSCALER_VERSION_MAJOR, FFX_FSR3UPSCALER_VERSION_MINOR,
+                             FFX_FSR3UPSCALER_VERSION_PATCH);
+}
+
 static void message(FfxMsgType type, const wchar_t *m) {
     char b[512];
     size_t i = 0;
@@ -129,7 +135,9 @@ bool vk_fsr3_record(VkPhysicalDevice phys, VkDevice dev, VkCommandBuffer cmd, co
             return false;
         }
         have = true, failed = false;
-        LOG("[fsr3] context %ux%u -> %ux%u (FSR 3.1.4)\n", f->w, f->h, f->ow, f->oh);
+        LOG("[fsr3] context %ux%u -> %ux%u (FSR %d.%d.%d)\n", f->w, f->h, f->ow, f->oh,
+            FFX_FSR3UPSCALER_VERSION_MAJOR, FFX_FSR3UPSCALER_VERSION_MINOR,
+            FFX_FSR3UPSCALER_VERSION_PATCH);
     }
 
     if (trace) LOG("[fsr3] resolve %u resource setup begin\n", trace_call);
