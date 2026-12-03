@@ -278,16 +278,12 @@ static class SelfCheck
                 saved.Get("run_ahead") == "1" && saved.Get("replay_async") == "1" &&
                 saved.Get("acquire_ahead") == "0" && saved.Get("core_lazy") == "0" &&
                 saved.Get("fps_limit") == null,
-<<<<<<< Updated upstream
-                "hot memory reset, readback guard opt-out and the run-ahead rows are preserved");
+                "saved stutter Off and run-ahead values, hot memory reset and readback guard opt-out are preserved");
             File.WriteAllText(iniPath, "# keep this\n[display]\nvolume = 75\n");
             Install.SaveSettings(install, "60", "1280x800", true, "fsr", "fifo", "fps", gpu: "Synthetic GPU");
             var pinnedOutput = new Ini(iniPath);
             Check(pinnedOutput.Get("output_res") == "1920x1080" && pinnedOutput.Get("svhost_test") == "1",
                 "svhost pins output_res even at the default size so a profile value cannot win");
-=======
-                "saved stutter Off and run-ahead values, hot memory reset and readback guard opt-out are preserved");
->>>>>>> Stashed changes
             string profile = Install.Profile(install);
             Directory.CreateDirectory(profile);
             File.WriteAllBytes(Path.Combine(profile, "account.uid"), Enumerable.Range(0, 16).Select(i => (byte)i).ToArray());
