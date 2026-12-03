@@ -88,7 +88,7 @@ You also need **`prod.keys`** from the same console for an `.xci`, an `.nsp`, DL
 | 🟢 | Windows 10 / 11 | Tested (Ryzen 7 7800X3D, 9070XT,5600X3D, RTX 3080) |
 | 🟢 | Linux, Steam Deck | Linux/Vulkan reports and pull requests are welcome. See [Linux launcher guide](docs/launcher-linux.md) |
 
-## At this time we recommend an SSD/HDD or NVME drive for instillation, we cannot support SD card installs at this time
+## At this time we recommend an SSD/HDD or NVME drive for installation, we cannot support SD card installs at this time
 
 ## Status
 
