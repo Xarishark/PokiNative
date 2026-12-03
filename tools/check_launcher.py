@@ -222,10 +222,9 @@ def main():
             guard_problems.append(f'{platform} launcher does not write the default')
     check('readback guard', guard_problems, 'runtime default stays on; the launchers preserve an opt-out line')
 
-<<<<<<< Updated upstream
     check('game paths', game_start_paths(),
           "both launchers start the game with the data paths they resolve (a moved folder keeps working, issue #62)")
-=======
+
     defaults = cfg_defaults()
     performance_problems = []
     for key, value in (('ACQUIRE_AHEAD', '1'), ('CORE_LAZY', '1'), ('RUN_AHEAD', '0')):
@@ -261,7 +260,6 @@ def main():
             performance_problems.append(f'{label} does not match the runtime default')
     check('performance defaults', performance_problems,
           'Aggressive stutter reduction is the default; Run-ahead remains at zero')
->>>>>>> Stashed changes
 
     missing_tools = [t for t in build_tools() if not (ROOT / t).is_file()]
     isolated = []

@@ -1,5 +1,13 @@
 # Progress
 
+## Resolve launcher-checker merge conflict (2026-12-03)
+
+- Removed unresolved merge markers from [tools/check_launcher.py](../tools/check_launcher.py) and retained both checks: game launch paths continue to be validated, and runtime/launcher defaults are checked for Aggressive Stutter reduction with Run-ahead Off.
+- Changed files: [tools/check_launcher.py](../tools/check_launcher.py) and this progress record.
+- Verification: `python tools/check_launcher.py` passed every check; `git diff --check` passed. The Linux self-contained publish also succeeded after the related `SelfCheck.cs` conflict was resolved.
+- Remaining limitation: GitHub Actions has not yet been rerun with the conflict-free commit.
+- Next: commit and push this resolution, then rerun the test-build workflow.
+
 ## Default stutter reduction to Aggressive (2026-12-03)
 
 - Runtime defaults `ACQUIRE_AHEAD=1` and `CORE_LAZY=1`, matching Aggressive stutter reduction; Run-ahead remains `0` (Off). Both launchers select Aggressive when these settings are absent and keep that default out of a fresh `karpur.ini`, while saving explicit Off or Standard choices. The Windows settings labels now identify Aggressive and Run-ahead Off as the defaults.
