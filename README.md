@@ -106,7 +106,7 @@ Details: [docs/roadmap.md](docs/roadmap.md) · daily log: [docs/progress.md](doc
 
 ### 🧈 Smooth play
 - **60 FPS**, with the game's speed kept right, smooth effects and smooth walking indoors. Stay at 60 FPS for normal play: limits above 60 can break battle transitions and visual effects
-- **Stutter reduction** (Settings tab, off by default, experimental): two contributed changes that let a
+- **Stutter reduction** (Settings tab, on by default, experimental): two contributed changes that let a
   window image be acquired again at its display time and let threads run without a virtual core until they ask for
   their core number. Measured as an improvement in play, but new, so they stay off until more people have tried them.
 - **All shaders prepared during the build:** about 36,000+ shaders from your own game files are translated and handed to the graphics driver ahead of time. New areas, Pokémon and attacks appear without the stutter of first-time shader builds.
