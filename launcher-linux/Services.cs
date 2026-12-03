@@ -416,7 +416,9 @@ static class Install
         if (File.Exists(Path.Combine(root, "build", "svhost_supported.txt")) &&
             File.ReadAllText(Path.Combine(root, "build", "svhost_supported.txt")).Trim() == "1")
         {
-            ini.SetDefault("display", "output_res", outputRes, outputRes != "1920x1080");
+            // svhost renders only the sizes the launcher lists (runtime/resolution.c sv_host_decide): with
+            // svhost_test = 1 an unpinned output_res lets a device profile's unsupported size black-screen the game.
+            ini.Set("display", "output_res", outputRes);
             ini.Set("display", "svhost_test", "1");
         }
         ini.SetDefault("display", "fullscreen", fullscreen ? "1" : "0", fullscreen);
