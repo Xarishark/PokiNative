@@ -472,11 +472,13 @@ static int usage(const char *argv0) {
 
 // Paths for a copied folder (tools/package_build.py). Per path: TOTK_EXEFS, TOTK_ROMFS, TOTK_PROFILE_DIR, else the
 // folder next to karpur.exe (exefs with main.npdm, romfs with romfs.bin, any profile folder) if it is there, else the
-// path baked in at build time. A relative value is relative to karpur.exe's folder.
+// build's own layout seen from karpur.exe (game and profile above build/game: a moved folder keeps working when the
+// game is started directly, without a launcher to pass the paths), else the path baked in at build time. A relative
+// value is relative to karpur.exe's folder.
 static char pp_exefs[PLAT_PATH_MAX * 2], pp_romfs[PLAT_PATH_MAX * 2], pp_profile[PLAT_PATH_MAX * 2];
 
-static const char *portable_path(const char *dir, const char *var, const char *sub, const char *must, char *out, size_t cap,
-                                 const char *fallback) {
+static const char *portable_path(const char *dir, const char *var, const char *sub, const char *must,
+                                 const char *source_sub, char *out, size_t cap, const char *fallback) {
     const char *e = cfg_get(var);
     if (e && *e) {
         int abs_path = e[0] == '\\' || e[0] == '/' || e[1] == ':';
@@ -485,10 +487,17 @@ static const char *portable_path(const char *dir, const char *var, const char *s
         return out;
     }
     char probe[PLAT_PATH_MAX * 3];
-    snprintf(out, cap, "%s/%s", dir, sub);
-    if (!must) return plat_dir_exists(out) ? out : fallback;   // the folder itself is the sign
-    snprintf(probe, sizeof probe, "%s/%s", out, must);
-    return plat_file_exists(probe) ? out : fallback;
+    const char *subs[2] = {sub, source_sub};
+    for (int i = 0; i < 2; i++) {
+        snprintf(out, cap, "%s/%s", dir, subs[i]);
+        if (!must) {
+            if (plat_dir_exists(out)) return out;   // the folder itself is the sign
+            continue;
+        }
+        snprintf(probe, sizeof probe, "%s/%s", out, must);
+        if (plat_file_exists(probe)) return out;
+    }
+    return fallback;
 }
 
 static void portable_paths(RtConfig *c) {
@@ -497,9 +506,12 @@ static void portable_paths(RtConfig *c) {
     char *cut = n && n < sizeof exe ? plat_last_sep(exe) : NULL;
     if (!cut) return;
     *cut = 0;
-    c->exefs = portable_path(exe, "TOTK_EXEFS", "exefs", "main.npdm", pp_exefs, sizeof pp_exefs, c->exefs);
-    c->romfs = portable_path(exe, "TOTK_ROMFS", "romfs", "romfs.bin", pp_romfs, sizeof pp_romfs, c->romfs);
-    c->profile = portable_path(exe, "TOTK_PROFILE_DIR", "profile", NULL, pp_profile, sizeof pp_profile, c->profile);
+    c->exefs = portable_path(exe, "TOTK_EXEFS", "exefs", "main.npdm", "../../game/extracted/update/exefs",
+                             pp_exefs, sizeof pp_exefs, c->exefs);
+    c->romfs = portable_path(exe, "TOTK_ROMFS", "romfs", "romfs.bin", "../../game/romfs",
+                             pp_romfs, sizeof pp_romfs, c->romfs);
+    c->profile = portable_path(exe, "TOTK_PROFILE_DIR", "profile", NULL, "../profile",
+                               pp_profile, sizeof pp_profile, c->profile);
 }
 
 int main(int argc, char **argv) {

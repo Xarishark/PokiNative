@@ -141,6 +141,34 @@ def left_out(paths):
     return out
 
 
+def game_start_paths():
+    # The build bakes its data paths in at build time (issue #62): a launcher that starts the game without
+    # --exefs/--romfs/--profile breaks the moment the folder moves. Both launchers pass the paths they resolve.
+    windows = (LAUNCHER / 'Builder.cs').read_text(encoding='utf-8')
+    linux = (ROOT / 'launcher-linux' / 'Services.cs').read_text(encoding='utf-8')
+    problems = []
+    start = re.search(r'public static ProcessStartInfo GameStartInfo\(string target\)\s*\{.*?return start;',
+                      windows, re.S)
+    if not start:
+        return ['Builder.cs: GameStartInfo is not a block ending in "return start" any more']
+    for flag in ('--exefs', '--romfs', '--profile'):
+        if flag not in start.group(0):
+            problems.append(f'Windows GameStartInfo does not pass {flag}')
+    if 'Path.Combine(root' not in start.group(0):
+        problems.append('Windows GameStartInfo does not build the paths from the install root')
+    start = re.search(r'public static ProcessStartInfo StartInfo\(string root[^)]*\)\s*\{.*?return start;', linux, re.S)
+    if not start:
+        return ['Services.cs: StartInfo is not a block ending in "return start" any more']
+    for flag in ('--exefs', '--romfs', '--profile'):
+        if flag not in start.group(0):
+            problems.append(f'Linux StartInfo does not pass {flag}')
+    runtime_main = (RUNTIME / 'main.c').read_text(encoding='utf-8')
+    for probe in ('../../game/extracted/update/exefs', '../../game/romfs', '../profile'):
+        if probe not in runtime_main:
+            problems.append(f'runtime/main.c no longer probes the moved-folder layout {probe}')
+    return problems
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--payload', action='store_true',
@@ -187,6 +215,9 @@ def main():
         if not guard_writer.search(path.read_text(encoding='utf-8')):
             guard_problems.append(f'{platform} launcher does not write the default')
     check('readback guard', guard_problems, 'runtime default stays on; the launchers preserve an opt-out line')
+
+    check('game paths', game_start_paths(),
+          "both launchers start the game with the data paths they resolve (a moved folder keeps working, issue #62)")
 
     missing_tools = [t for t in build_tools() if not (ROOT / t).is_file()]
     isolated = []

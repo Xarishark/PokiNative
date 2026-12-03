@@ -52,8 +52,18 @@ class Builder
         catch { return false; }
     }
 
-    public static ProcessStartInfo GameStartInfo(string target) =>
-        new(Exe(target)) { WorkingDirectory = Root(target), UseShellExecute = true };
+    public static ProcessStartInfo GameStartInfo(string target)
+    {
+        string root = Root(target).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var start = new ProcessStartInfo(Exe(target)) { WorkingDirectory = root, UseShellExecute = true };
+        // The build bakes its data paths in at build time (runtime/main.c): after moving the folder the game found
+        // nothing and exited at once, which read as "Play does nothing". Pass the current paths the way
+        // launcher-linux/Services.cs does.
+        start.Arguments = $"--exefs \"{Path.Combine(root, "game", "extracted", "update", "exefs")}\"" +
+                          $" --romfs \"{Path.Combine(root, "game", "romfs")}\"" +
+                          $" --profile \"{Path.Combine(root, "build", "profile")}\"";
+        return start;
+    }
 
     // The steps of tools/setup_build.py: their names here and their weight (rough share of a first build's time).
     static readonly Dictionary<string, (string Text, int Weight)> Steps = new()
