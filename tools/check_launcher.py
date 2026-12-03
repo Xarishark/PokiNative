@@ -223,6 +223,33 @@ def settings_dropdown_problems():
     return problems
 
 
+def build_elapsed_problems():
+    source = (LAUNCHER / 'MainForm.cs').read_text(encoding='utf-8')
+    build = re.search(r'async Task Build\(bool repair\)\s*\{(.*?)\n\s*static string FormatElapsed', source, re.S)
+    if not build:
+        return ['Build method or elapsed formatter is missing']
+    problems = []
+    for expected in (
+        'var elapsedWatch = Stopwatch.StartNew();',
+        'using var elapsedTimer = new System.Windows.Forms.Timer { Interval = 1000 };',
+        'elapsedTimer.Tick += (_, _) => UpdateElapsed();',
+        'elapsedTimer.Start();',
+        'elapsedTimer.Stop();',
+        'elapsedWatch.Stop();',
+        'UpdateElapsed();',
+    ):
+        if expected not in build.group(1):
+            problems.append(f'Build elapsed timer is missing: {expected}')
+    for expected in (
+        'readonly Label elapsedStatus = Theme.Label("", 9.5f, muted: true);',
+        'elapsedStatus.Anchor = AnchorStyles.Top | AnchorStyles.Right;',
+        'status.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;',
+    ):
+        if expected not in source:
+            problems.append(f'Build elapsed display is missing: {expected}')
+    return problems
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--payload', action='store_true',
@@ -276,6 +303,8 @@ def main():
           'Violet and Scarlet shortcuts use their matching embedded edition artwork')
     check('Windows settings dropdowns', settings_dropdown_problems(),
           'probe values reuse matching formatted choices instead of adding raw duplicates')
+    check('Build elapsed timer', build_elapsed_problems(),
+          'total elapsed time updates during a build and remains visible when it ends')
 
     defaults = cfg_defaults()
     performance_problems = []

@@ -18,6 +18,7 @@ partial class MainForm : Form
                     playButton = Theme.Button("Play", true, Theme.GlyphPlay);
     readonly Bar progress = new();
     readonly Label status = Theme.Label("Choose your files and a target folder, then press Build.", 9.5f, muted: true);
+    readonly Label elapsedStatus = Theme.Label("", 9.5f, muted: true);
     readonly CheckBox details = new ChoiceBox { Text = "Show details", AutoSize = true, ForeColor = Theme.Muted, BackColor = Theme.Card };
     readonly TextBox log = new()
     {
@@ -418,8 +419,17 @@ partial class MainForm : Form
         details.Margin = new Padding(6, 10, 0, 0);
         buttons.Controls.AddRange(new Control[] { buildButton, repairButton, cancelButton, details });
         var statusPanel = new Panel { Dock = DockStyle.Top, Height = 30, BackColor = Theme.Card };
+        status.AutoSize = false;
+        status.AutoEllipsis = true;
         status.Location = new Point(0, 8);
+        status.Size = new Size(Math.Max(0, statusPanel.ClientSize.Width - 168), 18);
+        status.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        elapsedStatus.Size = new Size(158, 18);
+        elapsedStatus.Location = new Point(statusPanel.ClientSize.Width - elapsedStatus.Width, 8);
+        elapsedStatus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        elapsedStatus.TextAlign = ContentAlignment.MiddleRight;
         statusPanel.Controls.Add(status);
+        statusPanel.Controls.Add(elapsedStatus);
         var logPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0), BackColor = Theme.Back };
         logPanel.Controls.Add(log);
 
@@ -1018,6 +1028,12 @@ partial class MainForm : Form
         }
         SaveSettings();
         var inputs = new Inputs(baseBox.Text, updateBox.Text, dlcBox.Text, keysBox.Text, targetBox.Text, firmwareBox.Text);
+        var elapsedWatch = Stopwatch.StartNew();
+        using var elapsedTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+        void UpdateElapsed() => elapsedStatus.Text = $"Elapsed: {FormatElapsed(elapsedWatch.Elapsed)}";
+        elapsedTimer.Tick += (_, _) => UpdateElapsed();
+        UpdateElapsed();
+        elapsedTimer.Start();
         cancel = new CancellationTokenSource();
         SetBusy(true);
         log.Clear();
@@ -1032,6 +1048,12 @@ partial class MainForm : Form
         try { error = await b.Run(inputs, repair, cancel.Token); if (error != null && b.InputProblem != null) error = b.InputProblem; }
         catch (OperationCanceledException) { error = "Stopped. The next Build goes on where it stopped."; }
         catch (Exception e) { error = e.Message; }
+        finally
+        {
+            elapsedTimer.Stop();
+            elapsedWatch.Stop();
+            UpdateElapsed();
+        }
         cancel = null;
         SetBusy(false);
         Refresh_();
@@ -1050,6 +1072,9 @@ partial class MainForm : Form
                             MessageBoxIcon.Error);
         }
     }
+
+    static string FormatElapsed(TimeSpan elapsed) =>
+        $"{(long)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
 
     async Task Cleanup()
     {

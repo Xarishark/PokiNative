@@ -1,5 +1,14 @@
 # Progress
 
+## Show total build elapsed time (2026-12-03)
+
+- Added an elapsed timer beside the Setup page's progress message. It updates once per second throughout Build or Repair and remains at the final total on success, failure, or cancellation. The display uses hours, minutes, and seconds for long shader-preparation runs.
+- Added a launcher check for the timer's start, live updates, final stop, and right-aligned status-row placement.
+- Changed files: [launcher/MainForm.cs](../launcher/MainForm.cs), [tools/check_launcher.py](../tools/check_launcher.py), and this progress record.
+- Verification: `dotnet build launcher\KarPurLauncher.csproj --no-restore --verbosity:minimal` succeeded with 0 warnings and 0 errors; `.venv\Scripts\python.exe tools\check_launcher.py` passed every check, including the timer lifecycle check; `git diff --check` passed.
+- Remaining limitation: the timer has not been visually checked during a live build on the maintainer's PC.
+- Next: run a build that reaches shader preparation and confirm the elapsed clock increments beside the phase text and stops at the final duration.
+
 ## Keep formatted launcher setting choices (2026-12-03)
 
 - The Windows launcher now matches probed setting values to existing choices after ignoring whitespace, letter case, and the `×`/`x` resolution separator. A profile value such as `1920 x 1080` therefore selects the existing formatted resolution instead of adding a raw duplicate at the bottom of the dropdown. Genuinely unsupported values remain available as custom entries.
