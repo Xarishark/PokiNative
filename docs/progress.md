@@ -1,5 +1,14 @@
 # Progress
 
+## Restore edition-specific Windows shortcut icons (2026-12-03)
+
+- Windows game shortcuts now use the launcher's existing Violet or Scarlet artwork instead of relying on the game executable's embedded icon. This restores an edition-coloured shortcut even when the optional game-icon extraction has no icon to add to `karpur.exe`. The launcher wraps the matching embedded 256x256 PNG in a PNG-backed `.ico` and writes it beside the executable under ignored `build/game/`; the shortcut still targets the game executable.
+- Added a launcher consistency check for the two assets, their embedding, edition selection, and shortcut icon path.
+- Changed files: [launcher/Builder.cs](../launcher/Builder.cs), [tools/check_launcher.py](../tools/check_launcher.py), and this progress record.
+- Verification: `dotnet build launcher\KarPurLauncher.csproj --no-restore --verbosity:minimal` succeeded with 0 warnings and 0 errors; `.venv\Scripts\python.exe tools\check_launcher.py` passed every check; `.venv\Scripts\python.exe tools\check_content.py` and `git diff --check` passed. Windows `System.Drawing.Icon` decoded both generated PNG-backed ICOs as 256x256.
+- Remaining limitation: Explorer/taskbar rendering was not visually checked, and an existing installation's shortcut is updated when the launcher completes a build or repair—not just by replacing the launcher executable.
+- Next: use the updated launcher to repair or rebuild the installation, then confirm the shortcut shows the matching Violet or Scarlet artwork.
+
 ## Report temporal reconstruction and presentation scaling separately (2026-12-03)
 
 - The full performance overlay now shows final presentation scaling separately from temporal reconstruction. The temporal row reports the last successful DLAA/DLSS, FSR 2, or FSR 3 resolve with its version; if a backend is selected but did not resolve on the last frame, it says so rather than implying it was used. The FSR 1 row includes its shader-source version when applied.

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
@@ -181,7 +182,7 @@ class Builder
         return null;
     }
 
-    // The launcher next to the game (for updates) and a shortcut with the game's icon in the target folder.
+    // The launcher next to the game (for updates) and an edition-coloured shortcut in the target folder.
     static void Install(string target, Action<string> L)
     {
         string self = Environment.ProcessPath ?? "";
@@ -190,16 +191,44 @@ class Builder
             File.Copy(self, copy, overwrite: true);
         string exe = Exe(target);
         foreach (var old in Directory.GetFiles(target, "* (KarPur).lnk")) File.Delete(old);
-        string name = Game(target) == "scarlet" ? "Pokémon Scarlet (PokiNative)" : "Pokémon Violet (PokiNative)";
+        string edition = Game(target) == "scarlet" ? "scarlet" : "violet";
+        string name = edition == "scarlet" ? "Pokémon Scarlet (PokiNative)" : "Pokémon Violet (PokiNative)";
+        string iconPath = Path.Combine(Path.GetDirectoryName(exe)!, $"shortcut-{edition}.ico");
+        File.WriteAllBytes(iconPath, EditionIcon(edition));
         var shellType = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("no WScript.Shell");
         dynamic shell = Activator.CreateInstance(shellType)!;
         dynamic lnk = shell.CreateShortcut(Path.Combine(target, name + ".lnk"));
         lnk.TargetPath = exe;
         lnk.WorkingDirectory = Root(target);
-        lnk.IconLocation = exe + ",0";
+        lnk.IconLocation = Path.GetFullPath(iconPath) + ",0";
         lnk.Description = "Start " + name;
         lnk.Save();
-        L($"shortcut {name}.lnk and KarPur-Launcher.exe in {target}");
+        L($"shortcut {name}.lnk uses the {edition} icon; KarPur-Launcher.exe in {target}");
+    }
+
+    static byte[] EditionIcon(string edition)
+    {
+        using var resource = typeof(Builder).Assembly.GetManifestResourceStream($"icon-{edition}.png")
+            ?? throw new InvalidDataException($"The embedded {edition} shortcut icon is missing.");
+        using var pngStream = new MemoryStream();
+        resource.CopyTo(pngStream);
+        byte[] png = pngStream.ToArray();
+        byte[] signature = [137, 80, 78, 71, 13, 10, 26, 10];
+        if (png.Length < 24 || !png.AsSpan(0, 8).SequenceEqual(signature) ||
+            BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(16, 4)) != 256 ||
+            BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(20, 4)) != 256)
+            throw new InvalidDataException($"The embedded {edition} shortcut icon must be a 256x256 PNG.");
+
+        // Windows Vista and later accept PNG-backed entries in an .ico file.
+        using var ico = new MemoryStream(22 + png.Length);
+        using (var writer = new BinaryWriter(ico, Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write((ushort)0); writer.Write((ushort)1); writer.Write((ushort)1);
+            writer.Write((byte)0); writer.Write((byte)0); writer.Write((byte)0); writer.Write((byte)0);
+            writer.Write((ushort)1); writer.Write((ushort)32); writer.Write((uint)png.Length); writer.Write((uint)22);
+            writer.Write(png);
+        }
+        return ico.ToArray();
     }
 
     // "violet", "scarlet" or "unknown": the game a build was made from (tools/setup_build.py, build/setup_info.json).

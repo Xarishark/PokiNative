@@ -175,6 +175,26 @@ def game_start_paths():
     return problems
 
 
+def shortcut_icon_problems():
+    builder = (LAUNCHER / 'Builder.cs').read_text(encoding='utf-8')
+    project = (LAUNCHER / 'KarPurLauncher.csproj').read_text(encoding='utf-8')
+    problems = []
+    for edition in ('violet', 'scarlet'):
+        if not (LAUNCHER / 'assets' / f'icon-{edition}.png').is_file():
+            problems.append(f'the {edition} shortcut icon asset is missing')
+    if '<EmbeddedResource Include="assets/*.png" LogicalName="%(Filename)%(Extension)" />' not in project:
+        problems.append('the edition icon PNGs are not embedded in the Windows launcher')
+    for expected in (
+        'string edition = Game(target) == "scarlet" ? "scarlet" : "violet";',
+        'File.WriteAllBytes(iconPath, EditionIcon(edition));',
+        'lnk.IconLocation = Path.GetFullPath(iconPath) + ",0";',
+        'GetManifestResourceStream($"icon-{edition}.png")',
+    ):
+        if expected not in builder:
+            problems.append(f'Windows shortcut icon setup is missing: {expected}')
+    return problems
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--payload', action='store_true',
@@ -224,6 +244,8 @@ def main():
 
     check('game paths', game_start_paths(),
           "both launchers start the game with the data paths they resolve (a moved folder keeps working, issue #62)")
+    check('Windows shortcut icons', shortcut_icon_problems(),
+          'Violet and Scarlet shortcuts use their matching embedded edition artwork')
 
     defaults = cfg_defaults()
     performance_problems = []
