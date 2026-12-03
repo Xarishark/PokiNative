@@ -178,6 +178,14 @@ static int row(const char *key, UiTextId label, UiTextId desc, const RowView &v)
     ImDrawList *dl = ImGui::GetWindowDrawList();
     ImFont *font = ImGui::GetFont();
     float r = 9 * g_scale, pad = 16 * g_scale, small = fs * 0.72f;
+    const char *note = disabled        ? disabled
+                     : off             ? menu_text(UI_MENU_SET_BY_ENV)
+                     : m && !m->live ? menu_text(UI_MENU_AFTER_RESTART)
+                                     : NULL;
+    float line_gap = fs * 0.05f;
+    bool has_subline = note || v.note || v.is_default;
+    float text_h = fs + (has_subline ? line_gap + small : 0);
+    float ty = p.y + (h - text_h) * 0.5f, ny = ty + fs + line_gap;
     bool lit = g_game_look && foc;   // the selected row in the game's look: yellow with dark writing
     if (g_game_look) {
         if (lit) dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), kSelect, r);
@@ -188,7 +196,6 @@ static int row(const char *key, UiTextId label, UiTextId desc, const RowView &v)
                     hov || foc ? (off ? IM_COL32(236, 194, 84, 120) : kGold) : IM_COL32(255, 255, 255, off ? 18 : 38), r, 0,
                     hov || foc ? 2.0f : 1.0f);
     }
-    float ty = p.y + fs * 0.25f, ny = p.y + fs * 1.3f;   // the label line and the note line under it
     float right = p.x + w - pad;                         // the value's right edge
     float value_left = right;
     if (v.arrows && v.value[0]) {   // < value >, drawn (the font has no arrow glyphs); a click on one steps
@@ -221,10 +228,6 @@ static int row(const char *key, UiTextId label, UiTextId desc, const RowView &v)
     ImVec4 clip(p.x, p.y, value_left - fs * 0.6f, p.y + h);
     dl->AddText(font, fs, ImVec2(p.x + pad, ty), lit ? kOnSelect : off ? kGrey : IM_COL32(240, 236, 224, 255),
                 menu_text(label), NULL, 0, &clip);
-    const char *note = disabled        ? disabled
-                     : off             ? menu_text(UI_MENU_SET_BY_ENV)
-                     : m && !m->live ? menu_text(UI_MENU_AFTER_RESTART)
-                                     : NULL;
     if (note) dl->AddText(font, small, ImVec2(p.x + pad, ny), lit ? kOnSelect : off ? IM_COL32(200, 150, 90, 255) : kDim, note);
     ImGui::PopID();
     return off ? 0 : step;

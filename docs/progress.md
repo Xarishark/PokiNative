@@ -1,5 +1,13 @@
 # Progress
 
+## Remove repeated setting and center option rows (2026-12-03)
+
+- Removed the duplicate Performance overlay option from the in-game Graphics tab; it remains available on Controls, including Controls-only mode. Centered single-line option text and the two-line label/value notes vertically within each row.
+- Changed files: [runtime/ui/menu.cpp](../runtime/ui/menu.cpp), [runtime/ui/option_rows.cpp](../runtime/ui/option_rows.cpp), and this progress record.
+- Verification: `python tools/check_content.py` passed; `python tools/check_compile.py` checked 130 files with 0 failures using the installed MSYS2 UCRT64 Clang; `git diff --check` passed.
+- Remaining limitation: this checkout has no `build/game/karpur.exe`, so the menu cannot be visually verified here.
+- Next: verify the Graphics and Controls tabs in a built game, including the last visible rows on a scrolled page.
+
 ## Resolve launcher-checker merge conflict (2026-12-03)
 
 - Removed unresolved merge markers from [tools/check_launcher.py](../tools/check_launcher.py) and retained both checks: game launch paths continue to be validated, and runtime/launcher defaults are checked for Aggressive Stutter reduction with Run-ahead Off.
