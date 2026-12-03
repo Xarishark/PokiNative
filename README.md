@@ -7,7 +7,7 @@
 
 *Native Windows and experimental Linux x86-64 builds with a Vulkan renderer, built on your own PC from your own copy of the game. Not an emulator.*
 
-**Quick start:** Use your own `.XCI`,`.NSP` or `.NUP`(Exerimental!), the 4.0.0 update only (no other update works), and `prod.keys`; build with PokiNative's launcher or RecompLauncher. (Recomplauncher only accepts `.XCI` read more below...)
+**Quick start:** Use your own `.XCI`,`.NSP` or `.NUP`, the 4.0.0 update only (no other update works), and `prod.keys`; build with PokiNative's launcher or RecompLauncher. (Recomplauncher only accepts `.XCI` read more below...)
 
 [Download the launcher](https://github.com/privacymatters42069-del/PokiNative/releases) · [0.4.6.10 release notes](docs/releases/0.4.6.10.md) · [Requirements](#requirements) · [Getting started](#getting-started) · [Troubleshooting](#troubleshooting) · [Roadmap](docs/roadmap.md)
 
@@ -47,7 +47,7 @@ In practice that means:
 
 - **60 FPS**
 - **DLSS, DLAA and Frame Generation**
-- **FSR 2**, adjustable internal render resolution and screen-space lighting (FSR 4 is planned)
+- **FSR 2**, adjustable internal render resolution and screen-space lighting (FSR 3 and framegen are planned)
 - **keyboard,mouse and controller support!**
 - **more wild Pokémon**
 
