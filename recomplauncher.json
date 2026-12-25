@@ -30,7 +30,8 @@
     }
   ],
   "start": {
-    "program": ["KarPur/build/game/karpur.exe"]
+    "program": ["KarPur/build/game/karpur.exe"],
+    "opens": "game"
   },
   "prepare": {
     "program": ["KarPur-Launcher.exe"],
@@ -39,5 +40,19 @@
       "--keys={input:keys}", "--target", "{install}"
     ],
     "label": "Building KarPur from your game files (30-60 minutes)"
+  },
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": { "vulkan": "1.3" },
+      "minimum": {
+        "os": "Windows 10 or 11, 64-bit",
+        "cpu": "64-bit x86 with AVX2 (most CPUs from 2015 on). Older CPUs get a build of their own automatically",
+        "gpu": "Vulkan 1.3 with a current driver. DLSS, DLAA and Frame Generation need an NVIDIA RTX card",
+        "storage": "About 30 GB free while building; about 13 GB stay in use afterwards"
+      },
+      "recommended": { "ram": "16 GB RAM" }
+    },
+    "notes": "Resizable Bar activated: for better performance and less crash."
   }
 }
